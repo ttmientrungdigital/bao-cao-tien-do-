@@ -19,7 +19,7 @@ button{font:inherit;cursor:pointer}
 .btn.phu{background:#fff;color:var(--thep);border:1px solid var(--thep)}.btn.do{background:#fff;color:var(--loi);border:1px solid var(--loi)}
 .btn.nho{padding:4px 10px;font-size:13px}.btn:disabled{opacity:.6;cursor:wait}
 header .btn{background:transparent;border:1px solid rgba(255,255,255,.5);padding:5px 12px;font-size:13px}
-main{max-width:1040px;margin:0 auto;padding:24px 16px 60px}.dn{max-width:400px;margin-top:40px}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 60px}.dn{max-width:400px;margin-top:40px}
 h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 12px}h3{font-size:16px;margin:0 0 6px}
 .card{background:var(--the);border:1px solid var(--vien);border-radius:14px;padding:18px;box-shadow:0 1px 2px rgba(16,28,40,.04)}
 .luoi{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
@@ -42,6 +42,12 @@ textarea{min-height:70px;resize:vertical}.tv select{width:auto;min-width:170px}
 .tab{display:flex;gap:6px}.tab button{flex:1;padding:9px;border:1px solid var(--vien);background:#fff;border-radius:8px}.tab button.chon{background:var(--thep);color:#fff;border-color:var(--thep)}
 .tb{margin-top:12px;font-size:13px;min-height:18px}.tb.loi{color:var(--loi)}.tb.ok{color:var(--ok)}
 .trong{color:var(--phu);padding:18px 0;text-align:center}
+.ct{border-top:4px solid var(--thep)}.ct.xd{border-top-color:var(--vang)}.ct.xong{border-top-color:var(--ok)}
+.tieude{background:none;border:0;padding:0;font-weight:700;font-size:16px;color:var(--chu);text-align:left}
+.sao{background:none;border:0;font-size:22px;line-height:1;color:#B8C1CC;padding:0 2px}.sao.on{color:var(--vang)}
+.tool{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0 4px}.tool input{flex:1;min-width:220px;max-width:420px;border-radius:24px;padding:10px 16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid var(--vien);background:#fff;border-radius:20px;padding:6px 14px;font-size:14px;color:var(--chu)}
+.chip.on{background:var(--thep);color:#fff;border-color:var(--thep)}.tv select.nho,.hd select{width:auto;padding:4px 8px;font-size:13px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--chu);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 #toast.show{opacity:1}#toast.loi{background:var(--loi)}
 </style>
@@ -84,7 +90,9 @@ const ngayVN = s => s ? s.split("-").reverse().join("/") : "";
 const homNay = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const tien = n => Number(n).toLocaleString("vi-VN") + " đ";
 const VT = { quan_ly:"Quản lý", nhan_vien:"Nhân viên", khach_hang:"Khách hàng", cho_duyet:"Chờ duyệt" };
-let me = null, route = { v:"home" }, cache = { ct:[], hm:[] }, suaId = null, bcCache = [];
+let me = null, route = { v:"home" }, cache = { ct:[], hm:[], bs:new Set() }, suaId = null, bcCache = [], loc = { q:"", loai:"" };
+const LOAI = { thang_may:"Thang máy", xay_dung:"Xây dựng" };
+const bo = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
 const isQL = () => me?.vai_tro === "quan_ly", isNV = () => ["quan_ly","nhan_vien"].includes(me?.vai_tro);
 
 function toast(m, k){ const e = $("toast"); e.textContent = m; e.className = "show " + (k || ""); clearTimeout(toast.t); toast.t = setTimeout(() => e.className = "", 3500); }
@@ -160,10 +168,11 @@ async function capNhatPhien(session){
 
 // ---------- Dữ liệu ----------
 async function loadAll(){
-  const [c, h, l] = await Promise.all([
+  const [c, h, l, bs] = await Promise.all([
     sb.from("cong_trinh").select("*").order("created_at", { ascending:false }),
     sb.from("hang_muc").select("*").order("stt"),
-    isNV() ? sb.from("cong_trinh_lien_he").select("*") : Promise.resolve({ data:[] })
+    isNV() ? sb.from("cong_trinh_lien_he").select("*") : Promise.resolve({ data:[] }),
+    isNV() ? sb.from("bam_sat").select("cong_trinh_id").eq("user_id", me.id) : Promise.resolve({ data:[] })
   ]);
   if(c.error || h.error){
     $("app").innerHTML = `<div class="card">Không tải được dữ liệu: ${esc((c.error || h.error).message)}.<br>Hãy chạy file SQL Bước 3 trong Supabase rồi tải lại trang.</div>`;
@@ -171,6 +180,7 @@ async function loadAll(){
   }
   cache.ct = c.data; cache.hm = h.data;
   cache.lh = {}; (l.data || []).forEach(x => { cache.lh[x.cong_trinh_id] = x; }); cache.lhLoi = l.error ? l.error.message : null;
+  cache.bs = new Set((bs.data || []).map(x => x.cong_trinh_id));
   await render();
 }
 function di(v, id){ route = { v, id }; suaId = null; render(); window.scrollTo(0, 0); }
@@ -186,20 +196,27 @@ function tinh(id){
 function theCt(c){
   const t = tinh(c.id), xong = c.trang_thai === "hoan_thanh";
   const dong = xong ? "Đã hoàn thành" : !t.cv.length ? "Chưa có hạng mục" : t.hienTai ? "Đang làm: " + esc(t.hienTai.ten) : "Đã xong các hạng mục";
-  return `<div class="card ct ${xong ? "xong" : ""}" tabindex="0" role="button" data-act="ct" data-id="${c.id}">
-    <b>${esc(c.ten)}</b> ${c.rieng_tu ? '<span class="the">Ẩn với khách</span>' : ""}<div class="meta">${esc(c.dia_diem || "")}</div>
+  return `<div class="card ct ${c.loai === "xay_dung" ? "xd" : ""} ${xong ? "xong" : ""}" data-act="ct" data-id="${c.id}">
+    <div class="dau"><button class="tieude" data-act="ct" data-id="${c.id}">${esc(c.ten)}</button>${isNV() ? `<button class="sao ${cache.bs.has(c.id) ? "on" : ""}" data-act="bam" data-id="${c.id}" aria-pressed="${cache.bs.has(c.id)}" aria-label="Bám sát thi công" title="Bám sát thi công">${cache.bs.has(c.id) ? "★" : "☆"}</button>` : ""}</div>
+    <div class="meta"><span class="the">${LOAI[c.loai] || "Thang máy"}</span> ${c.rieng_tu ? '<span class="the">Ẩn với khách</span>' : ""} ${esc(c.dia_diem || "")}</div>
     <div class="thanh"><i style="width:${t.p}%"></i></div>
     <div class="pt">${t.p}%</div><div class="meta">${dong}</div></div>`;
 }
+function dsHtml(){
+  const q = bo(loc.q);
+  const ds = cache.ct.filter(c => (!loc.loai || c.loai === loc.loai) && (!q || bo(c.ten + " " + (c.dia_diem || "")).includes(q)));
+  const hoat = ds.filter(c => c.trang_thai !== "hoan_thanh");
+  const bs = isNV() ? hoat.filter(c => cache.bs.has(c.id)) : [], dang = hoat.filter(c => !bs.includes(c)), xong = ds.filter(c => c.trang_thai === "hoan_thanh");
+  const nhom = (t, a, rong) => a.length ? `<h2>${t} (${a.length})</h2><div class="luoi">${a.map(theCt).join("")}</div>` : (rong ? `<h2>${t} (0)</h2><div class="meta">${rong}</div>` : "");
+  return nhom("★ Công trình đang bám sát thi công", bs) + nhom("Đang xây dựng", dang, bs.length ? "" : "Không có công trình phù hợp.") + nhom("Đã hoàn thành", xong);
+}
 function vHome(){
-  const dang = cache.ct.filter(c => c.trang_thai !== "hoan_thanh"), xong = cache.ct.filter(c => c.trang_thai === "hoan_thanh");
-  const rong = "Chưa có công trình nào đang thi công.";
+  const chip = (l, t) => `<button class="chip ${loc.loai === l ? "on" : ""}" data-act="loc" data-l="${l}" aria-pressed="${loc.loai === l}">${t} (${cache.ct.filter(c => !l || c.loai === l).length})</button>`;
   return `<div class="dau"><div><h1>Công trình</h1><div class="meta">Tiến độ các công trình${isNV() ? " của công ty" : ""}</div></div>
     ${isNV() ? `<div style="display:flex;gap:8px">${isQL() ? `<button class="btn phu" data-act="tv">Thành viên</button>` : ""}<button class="btn" data-act="moform">+ Thêm công trình</button></div>` : ""}</div>
-    ${isNV() ? `<div class="card" id="fThem" hidden style="margin-top:14px"><label for="ctTen">Tên công trình</label><input id="ctTen"><label for="ctDiaDiem">Địa điểm</label><input id="ctDiaDiem"><button class="btn" data-act="them" style="margin-top:14px">Thêm</button></div>` : ""}
-    <h2>Đang xây dựng (${dang.length})</h2>
-    ${dang.length ? `<div class="luoi">${dang.map(theCt).join("")}</div>` : `<div class="meta">${rong}</div>`}
-    ${xong.length ? `<h2>Đã hoàn thành (${xong.length})</h2><div class="luoi">${xong.map(theCt).join("")}</div>` : ""}`;
+    ${isNV() ? `<div class="card" id="fThem" hidden style="margin-top:14px"><label for="ctLoai">Loại công trình</label><select id="ctLoai"><option value="thang_may">Thang máy</option><option value="xay_dung">Xây dựng</option></select><label for="ctTen">Tên công trình</label><input id="ctTen"><label for="ctDiaDiem">Địa điểm</label><input id="ctDiaDiem"><button class="btn" data-act="them" style="margin-top:14px">Thêm</button></div>` : ""}
+    <div class="tool"><input id="tim" type="search" placeholder="Tìm công trình theo tên hoặc địa điểm..." value="${esc(loc.q)}" aria-label="Tìm công trình"><div class="chips">${chip("", "Tất cả")}${chip("thang_may", "Thang máy")}${chip("xay_dung", "Xây dựng")}</div></div>
+    <div id="dsCt">${dsHtml()}</div>`;
 }
 function lienHe(id){
   if(cache.lhLoi) return `<div class="card" style="margin-top:16px"><h3>Liên hệ chủ nhà</h3><div class="meta">Chưa đọc được. Hãy chạy file SQL Bước 5 trong Supabase rồi tải lại trang.</div></div>`;
@@ -238,9 +255,9 @@ function vCt(){
     <div class="card"><h3>Báo cáo gần đây</h3><div id="dsbc"></div></div>` : "";
   return ve + `<div class="cot ${isNV() ? "hai" : ""}"><div>
     <div class="card ${xong ? "xong" : ""}"><div class="dau"><div><h1>${esc(c.ten)}</h1><div class="meta">${esc(c.dia_diem || "")}</div></div>
-      ${isQL() ? `<div class="hd" style="margin:0;flex-wrap:wrap"><button class="btn phu nho" data-act="an">${c.rieng_tu ? "Hiện với khách" : "Ẩn với khách"}</button><button class="btn ${xong ? "phu" : ""} nho" data-act="tt">${xong ? "Mở lại thi công" : "Đánh dấu hoàn thành"}</button><button class="btn do nho" data-act="xoa">Xóa công trình</button></div>` : ""}</div>
+      ${isQL() ? `<div class="hd" style="margin:0;flex-wrap:wrap"><select data-loai="${c.id}" aria-label="Loại công trình"><option value="thang_may" ${c.loai !== "xay_dung" ? "selected" : ""}>Thang máy</option><option value="xay_dung" ${c.loai === "xay_dung" ? "selected" : ""}>Xây dựng</option></select><button class="btn phu nho" data-act="an">${c.rieng_tu ? "Hiện với khách" : "Ẩn với khách"}</button><button class="btn ${xong ? "phu" : ""} nho" data-act="tt">${xong ? "Mở lại thi công" : "Đánh dấu hoàn thành"}</button><button class="btn do nho" data-act="xoa">Xóa công trình</button></div>` : ""}</div>
       <div class="thanh"><i style="width:${t.p}%"></i></div><div class="pt">${t.p}%</div>
-      <div class="meta">${xong ? "Công trình đã hoàn thành" : "Hoàn thành toàn công trình"}</div></div>
+      <div class="meta">${xong ? "Công trình đã hoàn thành" : "Hoàn thành toàn công trình"}</div>${isNV() ? `<div class="hd"><button class="btn phu nho" data-act="bam" data-id="${c.id}">${cache.bs.has(c.id) ? "★ Đang bám sát" : "☆ Bám sát thi công"}</button></div>` : ""}</div>
     ${isNV() ? lienHe(c.id) : ""}
     <div class="card" style="margin-top:16px"><h3>Các hạng mục</h3>${hang || `<div class="trong">Công trình chưa có hạng mục.</div>`}</div>
     ${khac ? `<div class="card" style="margin-top:16px"><h3>${isNV() ? "Mốc thanh toán và bảo hành" : "Bảo hành"}</h3>${khac}</div>` : ""}
@@ -282,10 +299,14 @@ async function loadBC(){
 
 // ---------- Thao tác ----------
 document.addEventListener("keydown", e => { if((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"]')){ e.preventDefault(); e.target.click(); } });
-document.addEventListener("input", e => { if(e.target.id === "pt") $("ptSo").textContent = e.target.value; });
+document.addEventListener("input", e => {
+  if(e.target.id === "pt") $("ptSo").textContent = e.target.value;
+  if(e.target.id === "tim"){ loc.q = e.target.value; $("dsCt").innerHTML = dsHtml(); }
+});
 document.addEventListener("change", async e => {
   const t = e.target;
   if(t.id === "hm"){ const h = cache.hm.find(x => x.id === Number(t.value)); if(h){ $("pt").value = h.phan_tram_tt; $("ptSo").textContent = h.phan_tram_tt; } }
+  if(t.dataset.loai && await ghi(sb.from("cong_trinh").update({ loai:t.value }).eq("id", Number(t.dataset.loai)))){ toast("Đã đổi loại công trình."); loadAll(); }
   if(t.dataset.vt && await ghi(sb.from("profiles").update({ vai_tro:t.value }).eq("id", t.dataset.vt))){ toast("Đã cập nhật vai trò."); render(); }
   if(t.dataset.ctk && await ghi(sb.from("profiles").update({ cong_trinh_id: t.value ? Number(t.value) : null }).eq("id", t.dataset.ctk))) toast("Đã gắn công trình cho khách hàng.");
 });
@@ -295,10 +316,19 @@ document.addEventListener("click", async e => {
   if(a === "home") return di("home");
   if(a === "ct") return di("ct", id);
   if(a === "tv") return di("tv");
+  if(a === "loc"){ loc.loai = t.dataset.l; return render(); }
+  if(a === "bam"){
+    const co = cache.bs.has(id);
+    const r = co ? await sb.from("bam_sat").delete().eq("user_id", me.id).eq("cong_trinh_id", id) : await sb.from("bam_sat").insert({ user_id:me.id, cong_trinh_id:id });
+    if(r.error) return toast(r.error.message, "loi");
+    co ? cache.bs.delete(id) : cache.bs.add(id);
+    toast(co ? "Đã bỏ khỏi danh mục bám sát." : "Đã thêm vào Công trình đang bám sát thi công.");
+    return render();
+  }
   if(a === "moform"){ $("fThem").hidden = !$("fThem").hidden; return; }
   if(a === "them"){
     const ten = $("ctTen").value.trim(); if(!ten) return toast("Nhập tên công trình.", "loi");
-    const { error } = await sb.from("cong_trinh").insert({ ten, dia_diem: $("ctDiaDiem").value.trim() || null, trang_thai:"dang_thi_cong" });
+    const { error } = await sb.from("cong_trinh").insert({ ten, dia_diem: $("ctDiaDiem").value.trim() || null, loai: $("ctLoai").value, trang_thai:"dang_thi_cong" });
     if(error) return toast(error.message, "loi");
     toast("Đã thêm công trình."); return loadAll();
   }
