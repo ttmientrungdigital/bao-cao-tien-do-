@@ -160,15 +160,17 @@ async function capNhatPhien(session){
 
 // ---------- Dữ liệu ----------
 async function loadAll(){
-  const [c, h] = await Promise.all([
+  const [c, h, l] = await Promise.all([
     sb.from("cong_trinh").select("*").order("created_at", { ascending:false }),
-    sb.from("hang_muc").select("*").order("stt")
+    sb.from("hang_muc").select("*").order("stt"),
+    isNV() ? sb.from("cong_trinh_lien_he").select("*") : Promise.resolve({ data:[] })
   ]);
   if(c.error || h.error){
     $("app").innerHTML = `<div class="card">Không tải được dữ liệu: ${esc((c.error || h.error).message)}.<br>Hãy chạy file SQL Bước 3 trong Supabase rồi tải lại trang.</div>`;
     return;
   }
   cache.ct = c.data; cache.hm = h.data;
+  cache.lh = {}; (l.data || []).forEach(x => { cache.lh[x.cong_trinh_id] = x; }); cache.lhLoi = l.error ? l.error.message : null;
   await render();
 }
 function di(v, id){ route = { v, id }; suaId = null; render(); window.scrollTo(0, 0); }
@@ -199,6 +201,17 @@ function vHome(){
     ${dang.length ? `<div class="luoi">${dang.map(theCt).join("")}</div>` : `<div class="meta">${rong}</div>`}
     ${xong.length ? `<h2>Đã hoàn thành (${xong.length})</h2><div class="luoi">${xong.map(theCt).join("")}</div>` : ""}`;
 }
+function lienHe(id){
+  if(cache.lhLoi) return `<div class="card" style="margin-top:16px"><h3>Liên hệ chủ nhà</h3><div class="meta">Chưa đọc được. Hãy chạy file SQL Bước 5 trong Supabase rồi tải lại trang.</div></div>`;
+  const l = cache.lh[id] || {}, sdt = l.sdt_chu_nha || "", link = /^https?:\/\//i.test(l.link_vi_tri || "") ? l.link_vi_tri : "";
+  return `<div class="card" style="margin-top:16px"><div class="dau"><h3>Liên hệ chủ nhà <span class="the">Chỉ nhân viên xem</span></h3>
+    <button class="btn phu nho" data-act="lhsua">${sdt || link ? "Sửa" : "+ Thêm"}</button></div>
+    <div id="lhXem"><div>Số điện thoại: ${sdt ? `<a href="tel:${esc(sdt.replace(/[^\d+]/g, ""))}">${esc(sdt)}</a>` : `<span class="meta">Chưa có</span>`}</div>
+    <div>Vị trí công trình: ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">Mở bản đồ</a>` : `<span class="meta">Chưa có</span>`}</div></div>
+    <div id="lhForm" hidden><label for="lhSdt">Số điện thoại chủ nhà</label><input id="lhSdt" type="tel" value="${esc(sdt)}" autocomplete="off">
+    <label for="lhLink">Link vị trí (Google Maps)</label><input id="lhLink" type="url" value="${esc(link)}" placeholder="https://maps.app.goo.gl/..." autocomplete="off">
+    <div class="hd"><button class="btn" data-act="lhluu">Lưu</button><button class="btn phu" data-act="lhhuy">Hủy</button></div></div></div>`;
+}
 function vCt(){
   const c = cache.ct.find(x => x.id === route.id);
   const ve = `<p><button class="btn phu nho" data-act="home">← Tất cả công trình</button></p>`;
@@ -228,6 +241,7 @@ function vCt(){
       ${isQL() ? `<div class="hd" style="margin:0"><button class="btn phu nho" data-act="an">${c.rieng_tu ? "Hiện với khách" : "Ẩn với khách"}</button><button class="btn ${xong ? "phu" : ""} nho" data-act="tt">${xong ? "Mở lại thi công" : "Đánh dấu hoàn thành"}</button></div>` : ""}</div>
       <div class="thanh"><i style="width:${t.p}%"></i></div><div class="pt">${t.p}%</div>
       <div class="meta">${xong ? "Công trình đã hoàn thành" : "Hoàn thành toàn công trình"}</div></div>
+    ${isNV() ? lienHe(c.id) : ""}
     <div class="card" style="margin-top:16px"><h3>Các hạng mục</h3>${hang || `<div class="trong">Công trình chưa có hạng mục.</div>`}</div>
     ${khac ? `<div class="card" style="margin-top:16px"><h3>${isNV() ? "Mốc thanh toán và bảo hành" : "Bảo hành"}</h3>${khac}</div>` : ""}
   </div>${isNV() ? `<div style="display:grid;gap:16px">${form}</div>` : ""}</div>`;
@@ -292,6 +306,16 @@ document.addEventListener("click", async e => {
     const c = cache.ct.find(x => x.id === route.id);
     if(await ghi(sb.from("cong_trinh").update({ trang_thai: c.trang_thai === "hoan_thanh" ? "dang_thi_cong" : "hoan_thanh" }).eq("id", c.id))) loadAll();
     return;
+  }
+  if(a === "lhsua"){ $("lhXem").hidden = true; $("lhForm").hidden = false; return; }
+  if(a === "lhhuy") return render();
+  if(a === "lhluu"){
+    const sdt = $("lhSdt").value.trim(), link = $("lhLink").value.trim();
+    if(sdt && !/^[\d+\s.()-]{8,20}$/.test(sdt)) return toast("Số điện thoại chưa đúng định dạng.", "loi");
+    if(link && !/^https?:\/\/\S+$/i.test(link)) return toast("Link vị trí phải bắt đầu bằng http:// hoặc https://", "loi");
+    const { error } = await sb.from("cong_trinh_lien_he").upsert({ cong_trinh_id:route.id, sdt_chu_nha:sdt || null, link_vi_tri:link || null, cap_nhat_luc:new Date().toISOString() }, { onConflict:"cong_trinh_id" });
+    if(error) return toast(error.message, "loi");
+    toast("Đã lưu thông tin liên hệ."); return loadAll();
   }
   if(a === "an"){
     const c = cache.ct.find(x => x.id === route.id);
