@@ -195,8 +195,8 @@ function vHome(){
   const dang = cache.ct.filter(c => c.trang_thai !== "hoan_thanh"), xong = cache.ct.filter(c => c.trang_thai === "hoan_thanh");
   const rong = "Chưa có công trình nào đang thi công.";
   return `<div class="dau"><div><h1>Công trình</h1><div class="meta">Tiến độ các công trình${isNV() ? " của công ty" : ""}</div></div>
-    ${isQL() ? `<div style="display:flex;gap:8px"><button class="btn phu" data-act="tv">Thành viên</button><button class="btn" data-act="moform">+ Thêm công trình</button></div>` : ""}</div>
-    ${isQL() ? `<div class="card" id="fThem" hidden style="margin-top:14px"><label for="ctTen">Tên công trình</label><input id="ctTen"><label for="ctDiaDiem">Địa điểm</label><input id="ctDiaDiem"><button class="btn" data-act="them" style="margin-top:14px">Thêm</button></div>` : ""}
+    ${isNV() ? `<div style="display:flex;gap:8px">${isQL() ? `<button class="btn phu" data-act="tv">Thành viên</button>` : ""}<button class="btn" data-act="moform">+ Thêm công trình</button></div>` : ""}</div>
+    ${isNV() ? `<div class="card" id="fThem" hidden style="margin-top:14px"><label for="ctTen">Tên công trình</label><input id="ctTen"><label for="ctDiaDiem">Địa điểm</label><input id="ctDiaDiem"><button class="btn" data-act="them" style="margin-top:14px">Thêm</button></div>` : ""}
     <h2>Đang xây dựng (${dang.length})</h2>
     ${dang.length ? `<div class="luoi">${dang.map(theCt).join("")}</div>` : `<div class="meta">${rong}</div>`}
     ${xong.length ? `<h2>Đã hoàn thành (${xong.length})</h2><div class="luoi">${xong.map(theCt).join("")}</div>` : ""}`;
