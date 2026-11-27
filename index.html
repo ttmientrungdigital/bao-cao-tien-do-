@@ -47,12 +47,16 @@
   .loc select,.loc input{width:auto;flex:1;min-width:150px}
   .trong{color:var(--chu-phu);padding:24px 0;text-align:center}
   .an{display:none}
+  .tt{padding:10px 0;border-top:1px solid var(--vien)}
+  .the{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#E3E8EE;white-space:nowrap}
+  .the.tre{background:#FBEDEC;color:var(--loi)} .the.xong{background:#E1F3E9;color:var(--ok)} .the.lam{background:#FFF3CC}
+  .tong{font-size:30px;font-weight:700;line-height:1.1}
 </style>
 </head>
 <body>
 
 <header>
-  <h1>Báo cáo tiến độ</h1>
+  <h1>Báo cáo tiến độ <small style="font-weight:400;opacity:.7;font-size:12px">v2</small></h1>
   <div id="khuNguoi" class="an" style="display:none;align-items:center;gap:12px">
     <span class="nguoi" id="tenNguoi"></span>
     <button id="btnThoat">Đăng xuất</button>
@@ -100,9 +104,11 @@
       <h2>Gửi báo cáo hôm nay</h2>
       <label for="ct">Công trình</label>
       <select id="ct"></select>
+      <label for="hm">Hạng mục</label>
+      <select id="hm"><option value="">Không gắn hạng mục</option></select>
       <label for="ngay">Ngày</label>
       <input id="ngay" type="date">
-      <label for="pt">Tiến độ hoàn thành: <b id="ptSo">0</b>%</label>
+      <label for="pt">Hoàn thành của hạng mục: <b id="ptSo">0</b>%</label>
       <input id="pt" type="range" min="0" max="100" step="5" value="0">
       <label for="nd">Việc đã làm</label>
       <textarea id="nd"></textarea>
@@ -123,6 +129,13 @@
     </section>
   </div>
 
+  <div style="display:grid;gap:20px">
+  <section>
+    <h2>Tiến độ công trình</h2>
+    <select id="tdCt" aria-label="Chọn công trình"></select>
+    <div id="tdTong" style="margin-top:12px"></div>
+    <div id="tdDs"></div>
+  </section>
   <section>
     <h2 id="tieuDeDs">Báo cáo của bạn</h2>
     <div class="loc">
@@ -131,6 +144,7 @@
     </div>
     <div id="ds"></div>
   </section>
+  </div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -254,7 +268,49 @@ async function taiCongTrinh(){
   const opt = data.map(c => `<option value="${c.id}">${esc(c.ten)}</option>`).join("");
   $("ct").innerHTML = data.length ? opt : `<option value="">Chưa có công trình</option>`;
   $("locCt").innerHTML = `<option value="">Tất cả công trình</option>` + opt;
+  $("tdCt").innerHTML = opt;
+  await taiHangMuc($("ct").value);
+  taiTienDo();
 }
+
+const tien = n => Number(n).toLocaleString("vi-VN") + " đ";
+async function taiHangMuc(id){
+  const el = $("hm"), trong = `<option value="">Không gắn hạng mục</option>`;
+  if(!id){ el.innerHTML = trong; return; }
+  const { data } = await sb.from("hang_muc").select("id,stt,ten").eq("cong_trinh_id", Number(id)).eq("loai","cong_viec").order("stt");
+  el.innerHTML = trong + (data || []).map(h => `<option value="${h.id}">${h.stt}. ${esc(h.ten)}</option>`).join("");
+}
+
+async function taiTienDo(){
+  const id = $("tdCt").value, tong = $("tdTong"), ds = $("tdDs");
+  tong.innerHTML = "";
+  if(!id){ ds.innerHTML = `<div class="trong">Chưa có công trình.</div>`; return; }
+  const [h, b] = await Promise.all([
+    sb.from("hang_muc").select("*").eq("cong_trinh_id", Number(id)).order("stt"),
+    sb.from("bao_cao").select("hang_muc_id,phan_tram").eq("cong_trinh_id", Number(id)).not("hang_muc_id","is",null).order("ngay").order("created_at")
+  ]);
+  if(h.error) return ds.innerHTML = `<div class="trong">Chưa đọc được hạng mục. Hãy chạy file SQL tiến độ trong Supabase rồi tải lại trang.</div>`;
+  if(!h.data.length) return ds.innerHTML = `<div class="trong">Công trình này chưa có hạng mục.</div>`;
+  const pct = {};
+  (b.data || []).forEach(r => { pct[r.hang_muc_id] = r.phan_tram ?? 0; });
+  const hn = homNay(); let tongPt = 0;
+  const html = h.data.filter(x => x.loai === "cong_viec").map(x => {
+    const p = pct[x.id] ?? 0; tongPt += x.trong_so * p / 100;
+    let nhan = "Chưa đến", c = "";
+    if(p >= 100){ nhan = "Hoàn thành"; c = "xong"; }
+    else if(x.ket_thuc < hn){ nhan = "Trễ hạn"; c = "tre"; }
+    else if(x.bat_dau <= hn){ nhan = "Đang làm"; c = "lam"; }
+    return `<div class="tt"><div class="bc-dau"><b>${x.stt}. ${esc(x.ten)}</b><span class="the ${c}">${nhan}</span></div>
+      <div class="meta">Kế hoạch ${ngayVN(x.bat_dau)} – ${ngayVN(x.ket_thuc)}</div>
+      <div class="thanh"><i style="width:${p}%"></i></div><div class="meta">${p}% hoàn thành</div></div>`;
+  }).join("");
+  const khac = h.data.filter(x => x.loai !== "cong_viec").map(x =>
+    `<div class="tt"><b>${esc(x.ten)}</b><div class="meta">${ngayVN(x.bat_dau)} – ${ngayVN(x.ket_thuc)}${x.so_tien ? " · " + tien(x.so_tien) : ""}</div></div>`).join("");
+  tong.innerHTML = `<div class="tong">${Math.round(tongPt)}%</div><div class="meta">Hoàn thành toàn công trình (tính theo trọng số hạng mục)</div>`;
+  ds.innerHTML = html + (khac ? `<h2 style="margin-top:18px">Mốc thanh toán và bảo hành</h2>` + khac : "");
+}
+$("ct").onchange = () => taiHangMuc($("ct").value);
+$("tdCt").onchange = taiTienDo;
 
 $("btnThemCt").onclick = async () => {
   const ten = $("ctTen").value.trim();
@@ -275,19 +331,22 @@ $("btnGui").onclick = async () => {
   if(!congTrinhId) return thongBao(tb, "Chọn công trình.", "loi");
   if(!noiDung) return thongBao(tb, "Nhập việc đã làm.", "loi");
   $("btnGui").disabled = true;
-  const { error } = await sb.from("bao_cao").insert({
+  const dong = {
     user_id: hoSo.id,
     cong_trinh_id: Number(congTrinhId),
     ngay: $("ngay").value || homNay(),
     noi_dung: noiDung,
     phan_tram: Number($("pt").value),
     vuong_mac: $("vm").value.trim() || null
-  });
+  };
+  if($("hm").value) dong.hang_muc_id = Number($("hm").value);
+  const { error } = await sb.from("bao_cao").insert(dong);
   $("btnGui").disabled = false;
   if(error) return thongBao(tb, "Không gửi được: " + error.message, "loi");
   $("nd").value = ""; $("vm").value = "";
   thongBao(tb, "Đã gửi báo cáo.", "ok");
   taiBaoCao();
+  taiTienDo();
 };
 
 $("locCt").onchange = taiBaoCao;
