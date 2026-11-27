@@ -3,377 +3,325 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Báo cáo tiến độ</title>
+<title>Theo dõi tiến độ công trình</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --nen:#EEF1F4; --the:#FFFFFF; --chu:#14202B; --chu-phu:#5B6B7A;
-    --thep:#1F3A5F; --vang:#F2B705; --vien:#D5DBE2; --loi:#B3261E; --ok:#1B7F4B;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--nen);color:var(--chu);font-family:"Be Vietnam Pro",system-ui,sans-serif;font-size:15px;line-height:1.5}
-  header{background:var(--thep);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-  header h1{font-size:18px;margin:0;font-weight:700}
-  header .nguoi{font-size:13px;opacity:.85}
-  header button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
-  main{max-width:960px;margin:0 auto;padding:20px;display:grid;gap:20px}
-  @media(min-width:860px){main.luoi{grid-template-columns:340px 1fr;align-items:start}}
-  section{background:var(--the);border:1px solid var(--vien);border-radius:10px;padding:18px}
-  h2{font-size:16px;margin:0 0 14px}
-  label{display:block;font-size:13px;font-weight:500;margin:12px 0 4px}
-  input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--vien);border-radius:6px;font:inherit;background:#fff;color:var(--chu)}
-  textarea{min-height:84px;resize:vertical}
-  input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--vang);outline-offset:1px}
-  .nut{margin-top:16px;width:100%;background:var(--thep);color:#fff;border:0;border-radius:6px;padding:11px;font:inherit;font-weight:700;cursor:pointer}
-  .nut:disabled{opacity:.6;cursor:wait}
-  .nut-phu{background:transparent;color:var(--thep);border:1px solid var(--thep)}
-  .tab{display:flex;gap:6px;margin-bottom:6px}
-  .tab button{flex:1;padding:9px;border:1px solid var(--vien);background:#fff;border-radius:6px;cursor:pointer;font:inherit}
-  .tab button.chon{background:var(--thep);color:#fff;border-color:var(--thep)}
-  .tb{margin-top:12px;font-size:13px;min-height:18px}
-  .tb.loi{color:var(--loi)} .tb.ok{color:var(--ok)}
-  .dang-nhap{max-width:400px;margin:40px auto}
-  .bc{border-top:1px solid var(--vien);padding:14px 0}
-  .bc:first-of-type{border-top:0}
-  .bc-dau{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .bc-dau b{font-weight:700}
-  .meta{color:var(--chu-phu);font-size:13px}
-  .thanh{height:10px;background:var(--thep);border-radius:5px;overflow:hidden;margin:8px 0 2px}
-  .thanh i{display:block;height:100%;background:var(--vang)}
-  .vm{margin-top:6px;padding:8px 10px;border-left:3px solid var(--loi);background:#FBEDEC;font-size:14px}
-  .loc{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-  .loc select,.loc input{width:auto;flex:1;min-width:150px}
-  .trong{color:var(--chu-phu);padding:24px 0;text-align:center}
-  .an{display:none}
-  .tt{padding:10px 0;border-top:1px solid var(--vien)}
-  .the{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#E3E8EE;white-space:nowrap}
-  .the.tre{background:#FBEDEC;color:var(--loi)} .the.xong{background:#E1F3E9;color:var(--ok)} .the.lam{background:#FFF3CC}
-  .tong{font-size:30px;font-weight:700;line-height:1.1}
+:root{--nen:#F3F5F8;--the:#fff;--chu:#101C28;--phu:#667788;--thep:#1F3A5F;--vang:#F2B705;--vien:#E1E6EC;--loi:#B3261E;--ok:#1B7F4B}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--nen);color:var(--chu);font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+header{background:var(--thep);color:#fff;padding:0 20px;height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}
+header b{font-size:17px}header b i{display:inline-block;width:10px;height:10px;background:var(--vang);border-radius:2px;margin-right:8px}
+.nguoi{font-size:13px;display:flex;align-items:center;gap:10px}.vt{background:rgba(255,255,255,.15);padding:2px 8px;border-radius:10px;font-size:12px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--thep);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:500}
+.btn.phu{background:#fff;color:var(--thep);border:1px solid var(--thep)}.btn.do{background:#fff;color:var(--loi);border:1px solid var(--loi)}
+.btn.nho{padding:4px 10px;font-size:13px}.btn:disabled{opacity:.6;cursor:wait}
+header .btn{background:transparent;border:1px solid rgba(255,255,255,.5);padding:5px 12px;font-size:13px}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 60px}.dn{max-width:400px;margin-top:40px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 12px}h3{font-size:16px;margin:0 0 6px}
+.card{background:var(--the);border:1px solid var(--vien);border-radius:14px;padding:18px;box-shadow:0 1px 2px rgba(16,28,40,.04)}
+.luoi{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.ct{cursor:pointer;transition:box-shadow .15s,transform .15s}.ct:hover{box-shadow:0 6px 18px rgba(16,28,40,.1);transform:translateY(-1px)}
+:focus-visible{outline:3px solid var(--vang);outline-offset:2px}
+.meta{color:var(--phu);font-size:13px}
+.thanh{height:10px;background:#E6EAF0;border-radius:5px;overflow:hidden;margin:12px 0 4px}.thanh i{display:block;height:100%;background:var(--thep);border-radius:5px}
+.thanh.nho{height:6px;margin:8px 0 2px}.xong .thanh i{background:var(--ok)}
+.pt{font-weight:700;font-size:22px;line-height:1.2}
+.dau{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.the{font-size:12px;padding:1px 9px;border-radius:10px;background:#E3E8EE;white-space:nowrap}
+.the.tre{background:#FBEDEC;color:var(--loi)}.the.ok{background:#E1F3E9;color:var(--ok)}.the.lam{background:#FFF3CC}
+.cot{display:grid;gap:16px;margin-top:16px}@media(min-width:900px){.cot.hai{grid-template-columns:1fr 360px;align-items:start}}
+.hm,.bc{padding:12px 0;border-top:1px solid var(--vien)}.hm:first-of-type,.bc:first-of-type{border-top:0}
+.bc.huy{opacity:.5}.vm{margin-top:6px;padding:7px 10px;border-left:3px solid var(--loi);background:#FBEDEC;font-size:14px}.hd{margin-top:8px;display:flex;gap:8px}
+.tv{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:10px}
+label{display:block;font-size:13px;font-weight:500;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--vien);border-radius:8px;font:inherit;background:#fff;color:var(--chu)}
+textarea{min-height:70px;resize:vertical}.tv select{width:auto;min-width:170px}
+.tab{display:flex;gap:6px}.tab button{flex:1;padding:9px;border:1px solid var(--vien);background:#fff;border-radius:8px}.tab button.chon{background:var(--thep);color:#fff;border-color:var(--thep)}
+.tb{margin-top:12px;font-size:13px;min-height:18px}.tb.loi{color:var(--loi)}.tb.ok{color:var(--ok)}
+.trong{color:var(--phu);padding:18px 0;text-align:center}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--chu);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#toast.show{opacity:1}#toast.loi{background:var(--loi)}
 </style>
 </head>
 <body>
-
 <header>
-  <h1>Báo cáo tiến độ <small style="font-weight:400;opacity:.7;font-size:12px">v2</small></h1>
-  <div id="khuNguoi" class="an" style="display:none;align-items:center;gap:12px">
-    <span class="nguoi" id="tenNguoi"></span>
-    <button id="btnThoat">Đăng xuất</button>
-  </div>
+  <b><i></i>Tiến độ công trình</b>
+  <div class="nguoi" id="khuNguoi" hidden><span id="tenNguoi"></span><span class="vt" id="vaiTro"></span><button class="btn" id="btnThoat">Đăng xuất</button></div>
 </header>
 
-<!-- Đăng nhập / Đăng ký -->
-<main id="viewDangNhap" class="dang-nhap">
-  <section>
-    <div class="tab">
-      <button id="tabVao" class="chon">Đăng nhập</button>
-      <button id="tabDk">Đăng ký</button>
-    </div>
-    <div id="oTen" class="an">
-      <label for="hoTen">Họ và tên</label>
-      <input id="hoTen" autocomplete="name">
-    </div>
-    <label for="email">Email</label>
-    <input id="email" type="email" autocomplete="email">
-    <label for="matKhau">Mật khẩu (ít nhất 6 ký tự)</label>
-    <input id="matKhau" type="password" autocomplete="current-password">
-    <button class="nut" id="btnDangNhap">Đăng nhập</button>
-    <button class="nut nut-phu" id="btnQuen" style="margin-top:10px">Quên mật khẩu?</button>
+<main id="viewDangNhap" class="dn">
+  <div class="card">
+    <div class="tab"><button id="tabVao" class="chon">Đăng nhập</button><button id="tabDk">Đăng ký</button></div>
+    <div id="oTen" hidden><label for="hoTen">Họ và tên</label><input id="hoTen" autocomplete="name"></div>
+    <label for="email">Email</label><input id="email" type="email" autocomplete="email">
+    <label for="matKhau">Mật khẩu (ít nhất 6 ký tự)</label><input id="matKhau" type="password" autocomplete="current-password">
+    <button class="btn" id="btnDangNhap" style="width:100%;margin-top:16px">Đăng nhập</button>
+    <button class="btn phu" id="btnQuen" style="width:100%;margin-top:10px">Quên mật khẩu?</button>
     <div class="tb" id="tbDangNhap" role="status"></div>
-  </section>
-</main>
-
-<!-- Đặt mật khẩu mới (sau khi bấm link trong email) -->
-<main id="viewDoiMk" class="dang-nhap an">
-  <section>
-    <h2>Đặt mật khẩu mới</h2>
-    <label for="mk1">Mật khẩu mới (ít nhất 6 ký tự)</label>
-    <input id="mk1" type="password" autocomplete="new-password">
-    <label for="mk2">Nhập lại mật khẩu mới</label>
-    <input id="mk2" type="password" autocomplete="new-password">
-    <button class="nut" id="btnDoiMk">Lưu mật khẩu mới</button>
-    <div class="tb" id="tbDoiMk" role="status"></div>
-  </section>
-</main>
-
-<!-- Màn hình chính -->
-<main id="viewChinh" class="luoi an">
-  <div style="display:grid;gap:20px">
-    <section>
-      <h2>Gửi báo cáo hôm nay</h2>
-      <label for="ct">Công trình</label>
-      <select id="ct"></select>
-      <label for="hm">Hạng mục</label>
-      <select id="hm"><option value="">Không gắn hạng mục</option></select>
-      <label for="ngay">Ngày</label>
-      <input id="ngay" type="date">
-      <label for="pt">Hoàn thành của hạng mục: <b id="ptSo">0</b>%</label>
-      <input id="pt" type="range" min="0" max="100" step="5" value="0">
-      <label for="nd">Việc đã làm</label>
-      <textarea id="nd"></textarea>
-      <label for="vm">Vướng mắc (nếu có)</label>
-      <textarea id="vm" style="min-height:56px"></textarea>
-      <button class="nut" id="btnGui">Gửi báo cáo</button>
-      <div class="tb" id="tbGui" role="status"></div>
-    </section>
-
-    <section id="khuQuanLy" class="an">
-      <h2>Thêm công trình</h2>
-      <label for="ctTen">Tên công trình</label>
-      <input id="ctTen">
-      <label for="ctDiaDiem">Địa điểm</label>
-      <input id="ctDiaDiem">
-      <button class="nut nut-phu" id="btnThemCt">Thêm công trình</button>
-      <div class="tb" id="tbCt" role="status"></div>
-    </section>
-  </div>
-
-  <div style="display:grid;gap:20px">
-  <section>
-    <h2>Tiến độ công trình</h2>
-    <select id="tdCt" aria-label="Chọn công trình"></select>
-    <div id="tdTong" style="margin-top:12px"></div>
-    <div id="tdDs"></div>
-  </section>
-  <section>
-    <h2 id="tieuDeDs">Báo cáo của bạn</h2>
-    <div class="loc">
-      <select id="locCt"><option value="">Tất cả công trình</option></select>
-      <input id="locNgay" type="date" aria-label="Lọc theo ngày">
-    </div>
-    <div id="ds"></div>
-  </section>
   </div>
 </main>
+
+<main id="viewDoiMk" class="dn" hidden>
+  <div class="card"><h3>Đặt mật khẩu mới</h3>
+    <label for="mk1">Mật khẩu mới (ít nhất 6 ký tự)</label><input id="mk1" type="password" autocomplete="new-password">
+    <label for="mk2">Nhập lại mật khẩu mới</label><input id="mk2" type="password" autocomplete="new-password">
+    <button class="btn" id="btnDoiMk" style="width:100%;margin-top:16px">Lưu mật khẩu mới</button>
+    <div class="tb" id="tbDoiMk" role="status"></div></div>
+</main>
+
+<main id="app" hidden></main>
+<div id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script>
-const SUPABASE_URL = "https://pukuqbypaanjpcuznaon.supabase.co";
-const SUPABASE_KEY = "sb_publishable_9dl92qviU6jfJI1HPe5R2g_jOk_OqKx";
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
+const sb = supabase.createClient("https://pukuqbypaanjpcuznaon.supabase.co", "sb_publishable_9dl92qviU6jfJI1HPe5R2g_jOk_OqKx");
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const hienThi = (el, hien, kieu) => { el.style.display = hien ? (kieu || "") : "none"; };
-function thongBao(el, text, loai){ el.textContent = text; el.className = "tb " + (loai || ""); }
+const ngayVN = s => s ? s.split("-").reverse().join("/") : "";
 const homNay = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
-const ngayVN = s => s.split("-").reverse().join("/");
+const tien = n => Number(n).toLocaleString("vi-VN") + " đ";
+const VT = { quan_ly:"Quản lý", nhan_vien:"Nhân viên", khach_hang:"Khách hàng", cho_duyet:"Chờ duyệt" };
+let me = null, route = { v:"home" }, cache = { ct:[], hm:[] }, suaId = null, bcCache = [];
+const isQL = () => me?.vai_tro === "quan_ly", isNV = () => ["quan_ly","nhan_vien"].includes(me?.vai_tro);
 
-let hoSo = null;
-let cheDoDangKy = false;
-
-// ---------- Đăng nhập / đăng ký ----------
-function datChe(dk){
-  cheDoDangKy = dk;
-  $("tabVao").classList.toggle("chon", !dk);
-  $("tabDk").classList.toggle("chon", dk);
-  $("oTen").style.display = dk ? "block" : "none";
-  $("btnDangNhap").textContent = dk ? "Tạo tài khoản" : "Đăng nhập";
-  $("btnQuen").style.display = dk ? "none" : "block";
-  $("matKhau").autocomplete = dk ? "new-password" : "current-password";
-  thongBao($("tbDangNhap"), "");
+function toast(m, k){ const e = $("toast"); e.textContent = m; e.className = "show " + (k || ""); clearTimeout(toast.t); toast.t = setTimeout(() => e.className = "", 3500); }
+function msg(el, t, k){ el.textContent = t; el.className = "tb " + (k || ""); }
+function show(n){ $("viewDangNhap").hidden = n !== "login"; $("viewDoiMk").hidden = n !== "doimk"; $("app").hidden = n !== "app"; $("khuNguoi").hidden = n !== "app"; }
+async function ghi(q, loi){
+  const { data, error } = await q.select("id");
+  if(error){ toast(error.message, "loi"); return false; }
+  if(!data.length){ toast(loi || "Bạn không có quyền thực hiện thao tác này (hoặc đã quá 24 giờ).", "loi"); return false; }
+  return true;
 }
-$("tabVao").onclick = () => datChe(false);
-$("tabDk").onclick = () => datChe(true);
 
+// ---------- Đăng nhập ----------
+let cheDoDk = false, dangDoiMk = location.hash.includes("type=recovery");
+function datChe(dk){
+  cheDoDk = dk;
+  $("tabVao").classList.toggle("chon", !dk); $("tabDk").classList.toggle("chon", dk);
+  $("oTen").hidden = !dk; $("btnQuen").hidden = dk;
+  $("btnDangNhap").textContent = dk ? "Tạo tài khoản" : "Đăng nhập";
+  msg($("tbDangNhap"), "");
+}
+$("tabVao").onclick = () => datChe(false); $("tabDk").onclick = () => datChe(true);
 $("btnDangNhap").onclick = async () => {
-  const email = $("email").value.trim(), matKhau = $("matKhau").value;
-  const tb = $("tbDangNhap");
-  if(!email || matKhau.length < 6) return thongBao(tb, "Nhập email và mật khẩu ít nhất 6 ký tự.", "loi");
+  const email = $("email").value.trim(), mk = $("matKhau").value, tb = $("tbDangNhap");
+  if(!email || mk.length < 6) return msg(tb, "Nhập email và mật khẩu ít nhất 6 ký tự.", "loi");
   $("btnDangNhap").disabled = true;
-  if(cheDoDangKy){
+  if(cheDoDk){
     const hoTen = $("hoTen").value.trim();
-    if(!hoTen){ $("btnDangNhap").disabled = false; return thongBao(tb, "Nhập họ và tên.", "loi"); }
-    const { data, error } = await sb.auth.signUp({ email, password: matKhau, options: { data: { ho_ten: hoTen } } });
-    if(error) thongBao(tb, "Không tạo được tài khoản: " + error.message, "loi");
-    else if(!data.session) thongBao(tb, "Đã tạo tài khoản. Kiểm tra email để xác nhận rồi đăng nhập.", "ok");
+    if(!hoTen){ $("btnDangNhap").disabled = false; return msg(tb, "Nhập họ và tên.", "loi"); }
+    const { data, error } = await sb.auth.signUp({ email, password: mk, options: { data: { ho_ten: hoTen } } });
+    if(error) msg(tb, "Không tạo được tài khoản: " + error.message, "loi");
+    else if(!data.session) msg(tb, "Đã tạo tài khoản. Kiểm tra email để xác nhận rồi đăng nhập.", "ok");
   } else {
-    const { error } = await sb.auth.signInWithPassword({ email, password: matKhau });
-    if(error) thongBao(tb, "Sai email hoặc mật khẩu.", "loi");
+    const { error } = await sb.auth.signInWithPassword({ email, password: mk });
+    if(error) msg(tb, "Sai email hoặc mật khẩu.", "loi");
   }
   $("btnDangNhap").disabled = false;
 };
-
-$("btnThoat").onclick = () => sb.auth.signOut();
-
-let dangDoiMk = location.hash.includes("type=recovery");
-
 $("btnQuen").onclick = async () => {
   const tb = $("tbDangNhap"), email = $("email").value.trim();
-  if(!email) return thongBao(tb, "Nhập email của bạn vào ô Email trước, rồi bấm lại.", "loi");
-  if(location.protocol === "file:") return thongBao(tb, "Chức năng này chỉ chạy khi app đã đưa lên Vercel.", "loi");
+  if(!email) return msg(tb, "Nhập email vào ô Email trước, rồi bấm lại.", "loi");
+  if(location.protocol === "file:") return msg(tb, "Chức năng này chỉ chạy khi app đã đưa lên Vercel.", "loi");
   const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-  if(error) return thongBao(tb, "Không gửi được email: " + error.message, "loi");
-  thongBao(tb, "Đã gửi email đặt lại mật khẩu. Kiểm tra hộp thư (cả mục Spam) và bấm vào đường link trong email.", "ok");
+  msg(tb, error ? "Không gửi được email: " + error.message : "Đã gửi email đặt lại mật khẩu. Kiểm tra hộp thư (cả mục Spam).", error ? "loi" : "ok");
 };
-
-function hienDoiMk(){
-  hienThi($("viewDangNhap"), false);
-  hienThi($("viewChinh"), false);
-  hienThi($("khuNguoi"), false);
-  hienThi($("viewDoiMk"), true, "block");
-}
-
 $("btnDoiMk").onclick = async () => {
   const tb = $("tbDoiMk"), a = $("mk1").value, b = $("mk2").value;
-  if(a.length < 6) return thongBao(tb, "Mật khẩu cần ít nhất 6 ký tự.", "loi");
-  if(a !== b) return thongBao(tb, "Hai mật khẩu chưa giống nhau.", "loi");
+  if(a.length < 6) return msg(tb, "Mật khẩu cần ít nhất 6 ký tự.", "loi");
+  if(a !== b) return msg(tb, "Hai mật khẩu chưa giống nhau.", "loi");
   const { error } = await sb.auth.updateUser({ password: a });
-  if(error) return thongBao(tb, "Không đổi được mật khẩu: " + error.message, "loi");
-  dangDoiMk = false;
-  history.replaceState(null, "", location.pathname);
-  hienThi($("viewDoiMk"), false);
-  const { data } = await sb.auth.getSession();
-  capNhatPhien(data.session);
+  if(error) return msg(tb, "Không đổi được mật khẩu: " + error.message, "loi");
+  dangDoiMk = false; me = null; history.replaceState(null, "", location.pathname);
+  const { data } = await sb.auth.getSession(); capNhatPhien(data.session);
 };
-
+$("btnThoat").onclick = () => sb.auth.signOut();
 sb.auth.onAuthStateChange((ev, session) => {
-  if(ev === "PASSWORD_RECOVERY"){ dangDoiMk = true; hienDoiMk(); return; }
+  if(ev === "PASSWORD_RECOVERY"){ dangDoiMk = true; show("doimk"); return; }
   setTimeout(() => capNhatPhien(session), 0);
 });
 sb.auth.getSession().then(({ data }) => capNhatPhien(data.session));
 
 async function capNhatPhien(session){
-  if(dangDoiMk){ hienDoiMk(); return; }
-  if(!session){
-    hoSo = null;
-    hienThi($("viewDangNhap"), true, "block");
-    hienThi($("viewChinh"), false);
-    hienThi($("khuNguoi"), false);
-    return;
-  }
+  if(dangDoiMk){ show("doimk"); return; }
+  if(!session){ me = null; show("login"); return; }
+  if(me && me.id === session.user.id) return;
   const { data, error } = await sb.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
   if(error || !data){
     await sb.auth.signOut();
-    return thongBao($("tbDangNhap"), error ? "Không đọc được hồ sơ: " + error.message + (error.code ? " (mã " + error.code + ")" : "") : "Tài khoản chưa có hồ sơ trong bảng profiles.", "loi");
+    return msg($("tbDangNhap"), error ? "Không đọc được hồ sơ: " + error.message : "Tài khoản chưa có hồ sơ.", "loi");
   }
-  hoSo = data;
-  const ql = hoSo.vai_tro === "quan_ly";
-  $("tenNguoi").textContent = hoSo.ho_ten + (ql ? " (quản lý)" : "");
-  hienThi($("khuNguoi"), true, "flex");
-  hienThi($("viewDangNhap"), false);
-  hienThi($("viewChinh"), true, "grid");
-  hienThi($("khuQuanLy"), ql, "block");
-  $("tieuDeDs").textContent = ql ? "Báo cáo của toàn công ty" : "Báo cáo của bạn";
-  $("ngay").value = homNay();
-  await taiCongTrinh();
-  await taiBaoCao();
+  me = data; route = { v:"home" }; show("app"); await loadAll();
 }
 
-// ---------- Công trình ----------
-async function taiCongTrinh(){
-  const { data, error } = await sb.from("cong_trinh").select("id,ten,dia_diem").order("ten");
-  if(error) return;
-  const opt = data.map(c => `<option value="${c.id}">${esc(c.ten)}</option>`).join("");
-  $("ct").innerHTML = data.length ? opt : `<option value="">Chưa có công trình</option>`;
-  $("locCt").innerHTML = `<option value="">Tất cả công trình</option>` + opt;
-  $("tdCt").innerHTML = opt;
-  await taiHangMuc($("ct").value);
-  taiTienDo();
-}
-
-const tien = n => Number(n).toLocaleString("vi-VN") + " đ";
-async function taiHangMuc(id){
-  const el = $("hm"), trong = `<option value="">Không gắn hạng mục</option>`;
-  if(!id){ el.innerHTML = trong; return; }
-  const { data } = await sb.from("hang_muc").select("id,stt,ten").eq("cong_trinh_id", Number(id)).eq("loai","cong_viec").order("stt");
-  el.innerHTML = trong + (data || []).map(h => `<option value="${h.id}">${h.stt}. ${esc(h.ten)}</option>`).join("");
-}
-
-async function taiTienDo(){
-  const id = $("tdCt").value, tong = $("tdTong"), ds = $("tdDs");
-  tong.innerHTML = "";
-  if(!id){ ds.innerHTML = `<div class="trong">Chưa có công trình.</div>`; return; }
-  const [h, b] = await Promise.all([
-    sb.from("hang_muc").select("*").eq("cong_trinh_id", Number(id)).order("stt"),
-    sb.from("bao_cao").select("hang_muc_id,phan_tram").eq("cong_trinh_id", Number(id)).not("hang_muc_id","is",null).order("ngay").order("created_at")
+// ---------- Dữ liệu ----------
+async function loadAll(){
+  const [c, h] = await Promise.all([
+    sb.from("cong_trinh").select("*").order("created_at", { ascending:false }),
+    sb.from("hang_muc").select("*").order("stt")
   ]);
-  if(h.error) return ds.innerHTML = `<div class="trong">Chưa đọc được hạng mục. Hãy chạy file SQL tiến độ trong Supabase rồi tải lại trang.</div>`;
-  if(!h.data.length) return ds.innerHTML = `<div class="trong">Công trình này chưa có hạng mục.</div>`;
-  const pct = {};
-  (b.data || []).forEach(r => { pct[r.hang_muc_id] = r.phan_tram ?? 0; });
-  const hn = homNay(); let tongPt = 0;
-  const html = h.data.filter(x => x.loai === "cong_viec").map(x => {
-    const p = pct[x.id] ?? 0; tongPt += x.trong_so * p / 100;
-    let nhan = "Chưa đến", c = "";
-    if(p >= 100){ nhan = "Hoàn thành"; c = "xong"; }
-    else if(x.ket_thuc < hn){ nhan = "Trễ hạn"; c = "tre"; }
-    else if(x.bat_dau <= hn){ nhan = "Đang làm"; c = "lam"; }
-    return `<div class="tt"><div class="bc-dau"><b>${x.stt}. ${esc(x.ten)}</b><span class="the ${c}">${nhan}</span></div>
+  if(c.error || h.error){
+    $("app").innerHTML = `<div class="card">Không tải được dữ liệu: ${esc((c.error || h.error).message)}.<br>Hãy chạy file SQL Bước 3 trong Supabase rồi tải lại trang.</div>`;
+    return;
+  }
+  cache.ct = c.data; cache.hm = h.data;
+  await render();
+}
+function di(v, id){ route = { v, id }; suaId = null; render(); window.scrollTo(0, 0); }
+
+function tinh(id){
+  const cv = cache.hm.filter(x => x.cong_trinh_id === id && x.loai === "cong_viec");
+  const w = cv.reduce((s, x) => s + x.trong_so, 0);
+  const p = w ? Math.round(cv.reduce((s, x) => s + x.trong_so * x.phan_tram_tt, 0) / w) : 0;
+  return { cv, p, hienTai: cv.find(x => x.phan_tram_tt < 100) };
+}
+
+// ---------- Giao diện ----------
+function theCt(c){
+  const t = tinh(c.id), xong = c.trang_thai === "hoan_thanh";
+  const dong = xong ? "Đã hoàn thành" : !t.cv.length ? "Chưa có hạng mục" : t.hienTai ? "Đang làm: " + esc(t.hienTai.ten) : "Đã xong các hạng mục";
+  return `<div class="card ct ${xong ? "xong" : ""}" tabindex="0" role="button" data-act="ct" data-id="${c.id}">
+    <b>${esc(c.ten)}</b> ${c.rieng_tu ? '<span class="the">Ẩn với khách</span>' : ""}<div class="meta">${esc(c.dia_diem || "")}</div>
+    <div class="thanh"><i style="width:${t.p}%"></i></div>
+    <div class="pt">${t.p}%</div><div class="meta">${dong}</div></div>`;
+}
+function vHome(){
+  const dang = cache.ct.filter(c => c.trang_thai !== "hoan_thanh"), xong = cache.ct.filter(c => c.trang_thai === "hoan_thanh");
+  const rong = "Chưa có công trình nào đang thi công.";
+  return `<div class="dau"><div><h1>Công trình</h1><div class="meta">Tiến độ các công trình${isNV() ? " của công ty" : ""}</div></div>
+    ${isQL() ? `<div style="display:flex;gap:8px"><button class="btn phu" data-act="tv">Thành viên</button><button class="btn" data-act="moform">+ Thêm công trình</button></div>` : ""}</div>
+    ${isQL() ? `<div class="card" id="fThem" hidden style="margin-top:14px"><label for="ctTen">Tên công trình</label><input id="ctTen"><label for="ctDiaDiem">Địa điểm</label><input id="ctDiaDiem"><button class="btn" data-act="them" style="margin-top:14px">Thêm</button></div>` : ""}
+    <h2>Đang xây dựng (${dang.length})</h2>
+    ${dang.length ? `<div class="luoi">${dang.map(theCt).join("")}</div>` : `<div class="meta">${rong}</div>`}
+    ${xong.length ? `<h2>Đã hoàn thành (${xong.length})</h2><div class="luoi">${xong.map(theCt).join("")}</div>` : ""}`;
+}
+function vCt(){
+  const c = cache.ct.find(x => x.id === route.id);
+  const ve = `<p><button class="btn phu nho" data-act="home">← Tất cả công trình</button></p>`;
+  if(!c) return ve + `<div class="card">Không tìm thấy công trình.</div>`;
+  const t = tinh(c.id), xong = c.trang_thai === "hoan_thanh", hn = homNay();
+  const hang = t.cv.map(x => {
+    const p = x.phan_tram_tt; let n = "Chưa đến", k = "";
+    if(p >= 100){ n = "Hoàn thành"; k = "ok"; } else if(x.ket_thuc < hn){ n = "Trễ hạn"; k = "tre"; } else if(x.bat_dau <= hn){ n = "Đang làm"; k = "lam"; }
+    return `<div class="hm"><div class="dau"><b>${x.stt}. ${esc(x.ten)}</b><span class="the ${k}">${n}</span></div>
       <div class="meta">Kế hoạch ${ngayVN(x.bat_dau)} – ${ngayVN(x.ket_thuc)}</div>
-      <div class="thanh"><i style="width:${p}%"></i></div><div class="meta">${p}% hoàn thành</div></div>`;
+      <div class="thanh nho"><i style="width:${p}%"></i></div><div class="meta">${p}% hoàn thành</div></div>`;
   }).join("");
-  const khac = h.data.filter(x => x.loai !== "cong_viec").map(x =>
-    `<div class="tt"><b>${esc(x.ten)}</b><div class="meta">${ngayVN(x.bat_dau)} – ${ngayVN(x.ket_thuc)}${x.so_tien ? " · " + tien(x.so_tien) : ""}</div></div>`).join("");
-  tong.innerHTML = `<div class="tong">${Math.round(tongPt)}%</div><div class="meta">Hoàn thành toàn công trình (tính theo trọng số hạng mục)</div>`;
-  ds.innerHTML = html + (khac ? `<h2 style="margin-top:18px">Mốc thanh toán và bảo hành</h2>` + khac : "");
+  const khac = cache.hm.filter(x => x.cong_trinh_id === c.id && x.loai !== "cong_viec" && (isNV() || x.loai === "bao_hanh"))
+    .map(x => `<div class="hm"><b>${esc(x.ten)}</b><div class="meta">${ngayVN(x.bat_dau)} – ${ngayVN(x.ket_thuc)}${x.so_tien ? " · " + tien(x.so_tien) : ""}</div></div>`).join("");
+  const opts = t.cv.map(x => `<option value="${x.id}">${x.stt}. ${esc(x.ten)} (${x.phan_tram_tt}%)</option>`).join("");
+  const form = isNV() ? `<div class="card" id="fbc"><h3>Báo cáo tiến độ</h3>
+      <label for="hm">Hạng mục</label><select id="hm"><option value="">Chọn hạng mục</option>${opts}</select>
+      <label for="ngay">Ngày</label><input id="ngay" type="date">
+      <label for="pt">Hoàn thành của hạng mục: <b id="ptSo">0</b>%</label><input id="pt" type="range" min="0" max="100" step="5" value="0">
+      <label for="nd">Việc đã làm</label><textarea id="nd"></textarea>
+      <label for="vm">Vướng mắc (nếu có)</label><textarea id="vm" style="min-height:50px"></textarea>
+      <div class="hd"><button class="btn" id="gui" data-act="gui">Gửi báo cáo</button><button class="btn phu" id="huysua" data-act="huysua" hidden>Hủy sửa</button></div>
+      <div class="meta" style="margin-top:10px">Gửi nhầm? Bạn tự sửa hoặc hủy được trong 24 giờ. Quản lý sửa được mọi lúc.</div></div>
+    <div class="card"><h3>Báo cáo gần đây</h3><div id="dsbc"></div></div>` : "";
+  return ve + `<div class="cot ${isNV() ? "hai" : ""}"><div>
+    <div class="card ${xong ? "xong" : ""}"><div class="dau"><div><h1>${esc(c.ten)}</h1><div class="meta">${esc(c.dia_diem || "")}</div></div>
+      ${isQL() ? `<div class="hd" style="margin:0"><button class="btn phu nho" data-act="an">${c.rieng_tu ? "Hiện với khách" : "Ẩn với khách"}</button><button class="btn ${xong ? "phu" : ""} nho" data-act="tt">${xong ? "Mở lại thi công" : "Đánh dấu hoàn thành"}</button></div>` : ""}</div>
+      <div class="thanh"><i style="width:${t.p}%"></i></div><div class="pt">${t.p}%</div>
+      <div class="meta">${xong ? "Công trình đã hoàn thành" : "Hoàn thành toàn công trình"}</div></div>
+    <div class="card" style="margin-top:16px"><h3>Các hạng mục</h3>${hang || `<div class="trong">Công trình chưa có hạng mục.</div>`}</div>
+    ${khac ? `<div class="card" style="margin-top:16px"><h3>${isNV() ? "Mốc thanh toán và bảo hành" : "Bảo hành"}</h3>${khac}</div>` : ""}
+  </div>${isNV() ? `<div style="display:grid;gap:16px">${form}</div>` : ""}</div>`;
 }
-$("ct").onchange = () => taiHangMuc($("ct").value);
-$("tdCt").onchange = taiTienDo;
-
-$("btnThemCt").onclick = async () => {
-  const ten = $("ctTen").value.trim();
-  if(!ten) return thongBao($("tbCt"), "Nhập tên công trình.", "loi");
-  const { error } = await sb.from("cong_trinh").insert({ ten, dia_diem: $("ctDiaDiem").value.trim() || null });
-  if(error) return thongBao($("tbCt"), "Không thêm được: " + error.message, "loi");
-  $("ctTen").value = ""; $("ctDiaDiem").value = "";
-  thongBao($("tbCt"), "Đã thêm công trình.", "ok");
-  taiCongTrinh();
-};
-
-// ---------- Báo cáo ----------
-$("pt").oninput = () => { $("ptSo").textContent = $("pt").value; };
-
-$("btnGui").onclick = async () => {
-  const tb = $("tbGui");
-  const congTrinhId = $("ct").value, noiDung = $("nd").value.trim();
-  if(!congTrinhId) return thongBao(tb, "Chọn công trình.", "loi");
-  if(!noiDung) return thongBao(tb, "Nhập việc đã làm.", "loi");
-  $("btnGui").disabled = true;
-  const dong = {
-    user_id: hoSo.id,
-    cong_trinh_id: Number(congTrinhId),
-    ngay: $("ngay").value || homNay(),
-    noi_dung: noiDung,
-    phan_tram: Number($("pt").value),
-    vuong_mac: $("vm").value.trim() || null
-  };
-  if($("hm").value) dong.hang_muc_id = Number($("hm").value);
-  const { error } = await sb.from("bao_cao").insert(dong);
-  $("btnGui").disabled = false;
-  if(error) return thongBao(tb, "Không gửi được: " + error.message, "loi");
-  $("nd").value = ""; $("vm").value = "";
-  thongBao(tb, "Đã gửi báo cáo.", "ok");
-  taiBaoCao();
-  taiTienDo();
-};
-
-$("locCt").onchange = taiBaoCao;
-$("locNgay").onchange = taiBaoCao;
-
-async function taiBaoCao(){
-  let q = sb.from("bao_cao")
-    .select("id,ngay,noi_dung,phan_tram,vuong_mac,created_at,profiles(ho_ten),cong_trinh(ten)")
-    .order("ngay", { ascending: false }).order("created_at", { ascending: false }).limit(100);
-  if($("locCt").value) q = q.eq("cong_trinh_id", Number($("locCt").value));
-  if($("locNgay").value) q = q.eq("ngay", $("locNgay").value);
-  const { data, error } = await q;
-  const ds = $("ds");
-  if(error) return ds.innerHTML = `<div class="trong">Không tải được báo cáo: ${esc(error.message)}</div>`;
-  if(!data.length) return ds.innerHTML = `<div class="trong">Chưa có báo cáo nào. Gửi báo cáo đầu tiên ở khung bên trái.</div>`;
-  ds.innerHTML = data.map(b => `
-    <div class="bc">
-      <div class="bc-dau">
-        <b>${esc(b.cong_trinh?.ten)}</b>
-        <span class="meta">${esc(b.profiles?.ho_ten)} · ${ngayVN(b.ngay)}</span>
-      </div>
-      <div class="thanh" role="img" aria-label="Hoàn thành ${b.phan_tram ?? 0}%"><i style="width:${b.phan_tram ?? 0}%"></i></div>
-      <div class="meta">${b.phan_tram ?? 0}% hoàn thành</div>
-      <div style="margin-top:6px;white-space:pre-wrap">${esc(b.noi_dung)}</div>
-      ${b.vuong_mac ? `<div class="vm">Vướng mắc: ${esc(b.vuong_mac)}</div>` : ""}
-    </div>`).join("");
+async function vTv(){
+  const { data, error } = await sb.from("profiles").select("id,ho_ten,vai_tro,cong_trinh_id,created_at").order("created_at");
+  const ve = `<p><button class="btn phu nho" data-act="home">← Tất cả công trình</button></p><h1>Thành viên</h1><div class="meta" style="margin-bottom:14px">Người mới đăng ký mặc định là Khách hàng (chỉ xem tiến độ). Nâng lên Nhân viên để được thêm báo cáo, Quản lý để quản trị.</div>`;
+  if(error) return ve + `<div class="card">${esc(error.message)}</div>`;
+  const ds = [...data].sort((a, b) => (b.vai_tro === "khach_hang") - (a.vai_tro === "khach_hang"));
+  return ve + ds.map(p => `<div class="card tv"><div><b>${esc(p.ho_ten)}</b>${p.id === me.id ? ' <span class="meta">(bạn)</span>' : ""}</div><div style="display:flex;gap:8px;flex-wrap:wrap">
+    <select data-vt="${p.id}" aria-label="Vai trò">${Object.keys(VT).filter(k => k !== "cho_duyet" || p.vai_tro === "cho_duyet").map(k => `<option value="${k}" ${k === p.vai_tro ? "selected" : ""}>${VT[k]}</option>`).join("")}</select></div></div>`).join("");
 }
+async function render(){
+  $("tenNguoi").textContent = me.ho_ten; $("vaiTro").textContent = VT[me.vai_tro];
+  let h;
+  if(me.vai_tro === "cho_duyet") h = `<div class="card"><h1>Đang chờ duyệt</h1><p>Tài khoản của bạn đã được tạo. Vui lòng chờ công ty duyệt để xem công trình.</p></div>`;
+  else if(route.v === "ct") h = vCt();
+  else if(route.v === "tv" && isQL()) h = await vTv();
+  else h = vHome();
+  $("app").innerHTML = h;
+  if(route.v === "ct" && isNV() && $("ngay")){ $("ngay").value = homNay(); await loadBC(); }
+}
+async function loadBC(){
+  const { data, error } = await sb.from("bao_cao")
+    .select("id,user_id,ngay,noi_dung,phan_tram,vuong_mac,da_huy,created_at,hang_muc_id,profiles(ho_ten),hang_muc(ten)")
+    .eq("cong_trinh_id", route.id).order("ngay", { ascending:false }).order("created_at", { ascending:false }).limit(50);
+  const el = $("dsbc"); if(!el) return;
+  if(error) return el.innerHTML = `<div class="trong">${esc(error.message)}</div>`;
+  bcCache = data;
+  el.innerHTML = data.length ? data.map(b => {
+    const sua = !b.da_huy && (isQL() || (b.user_id === me.id && Date.now() - new Date(b.created_at) < 864e5));
+    return `<div class="bc ${b.da_huy ? "huy" : ""}"><div class="dau"><b>${esc(b.hang_muc?.ten || "Chung")}</b><span class="meta">${esc(b.profiles?.ho_ten)} · ${ngayVN(b.ngay)}</span></div>
+      <div class="meta">${b.da_huy ? "Đã hủy" : b.phan_tram + "% hoàn thành"}</div>
+      <div style="white-space:pre-wrap">${esc(b.noi_dung)}</div>${b.vuong_mac ? `<div class="vm">Vướng mắc: ${esc(b.vuong_mac)}</div>` : ""}
+      ${sua ? `<div class="hd"><button class="btn phu nho" data-act="sua" data-id="${b.id}">Sửa</button><button class="btn do nho" data-act="huybc" data-id="${b.id}">Hủy báo cáo</button></div>` : ""}</div>`;
+  }).join("") : `<div class="trong">Chưa có báo cáo nào.</div>`;
+}
+
+// ---------- Thao tác ----------
+document.addEventListener("keydown", e => { if((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"]')){ e.preventDefault(); e.target.click(); } });
+document.addEventListener("input", e => { if(e.target.id === "pt") $("ptSo").textContent = e.target.value; });
+document.addEventListener("change", async e => {
+  const t = e.target;
+  if(t.id === "hm"){ const h = cache.hm.find(x => x.id === Number(t.value)); if(h){ $("pt").value = h.phan_tram_tt; $("ptSo").textContent = h.phan_tram_tt; } }
+  if(t.dataset.vt && await ghi(sb.from("profiles").update({ vai_tro:t.value }).eq("id", t.dataset.vt))){ toast("Đã cập nhật vai trò."); render(); }
+  if(t.dataset.ctk && await ghi(sb.from("profiles").update({ cong_trinh_id: t.value ? Number(t.value) : null }).eq("id", t.dataset.ctk))) toast("Đã gắn công trình cho khách hàng.");
+});
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-act]"); if(!t) return;
+  const a = t.dataset.act, id = Number(t.dataset.id);
+  if(a === "home") return di("home");
+  if(a === "ct") return di("ct", id);
+  if(a === "tv") return di("tv");
+  if(a === "moform"){ $("fThem").hidden = !$("fThem").hidden; return; }
+  if(a === "them"){
+    const ten = $("ctTen").value.trim(); if(!ten) return toast("Nhập tên công trình.", "loi");
+    const { error } = await sb.from("cong_trinh").insert({ ten, dia_diem: $("ctDiaDiem").value.trim() || null, trang_thai:"dang_thi_cong" });
+    if(error) return toast(error.message, "loi");
+    toast("Đã thêm công trình."); return loadAll();
+  }
+  if(a === "tt"){
+    const c = cache.ct.find(x => x.id === route.id);
+    if(await ghi(sb.from("cong_trinh").update({ trang_thai: c.trang_thai === "hoan_thanh" ? "dang_thi_cong" : "hoan_thanh" }).eq("id", c.id))) loadAll();
+    return;
+  }
+  if(a === "an"){
+    const c = cache.ct.find(x => x.id === route.id);
+    if(await ghi(sb.from("cong_trinh").update({ rieng_tu: !c.rieng_tu }).eq("id", c.id))) loadAll();
+    return;
+  }
+  if(a === "gui"){
+    const hmId = Number($("hm").value), nd = $("nd").value.trim();
+    if(!hmId) return toast("Chọn hạng mục.", "loi");
+    if(!nd) return toast("Nhập việc đã làm.", "loi");
+    const d = { hang_muc_id:hmId, phan_tram:Number($("pt").value), noi_dung:nd, vuong_mac:$("vm").value.trim() || null, ngay:$("ngay").value || homNay() };
+    t.disabled = true; let ok;
+    if(suaId) ok = await ghi(sb.from("bao_cao").update(d).eq("id", suaId));
+    else { const { error } = await sb.from("bao_cao").insert({ ...d, user_id:me.id, cong_trinh_id:route.id }); ok = !error; if(error) toast(error.message, "loi"); }
+    t.disabled = false;
+    if(ok){ toast(suaId ? "Đã lưu chỉnh sửa." : "Đã gửi báo cáo."); suaId = null; loadAll(); }
+    return;
+  }
+  if(a === "sua"){
+    const b = bcCache.find(x => x.id === id); suaId = id;
+    $("hm").value = b.hang_muc_id || ""; $("pt").value = b.phan_tram; $("ptSo").textContent = b.phan_tram;
+    $("nd").value = b.noi_dung; $("vm").value = b.vuong_mac || ""; $("ngay").value = b.ngay;
+    $("gui").textContent = "Lưu chỉnh sửa"; $("huysua").hidden = false; $("fbc").scrollIntoView({ behavior:"smooth" }); return;
+  }
+  if(a === "huysua"){ suaId = null; return render(); }
+  if(a === "huybc"){
+    if(!confirm("Hủy báo cáo này? Tiến độ sẽ được tính lại.")) return;
+    if(await ghi(sb.from("bao_cao").update({ da_huy:true }).eq("id", id))){ toast("Đã hủy báo cáo."); loadAll(); }
+  }
+});
 </script>
 </body>
 </html>
