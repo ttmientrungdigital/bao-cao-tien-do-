@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo tiến độ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --nen:#EEF1F4; --the:#FFFFFF; --chu:#14202B; --chu-phu:#5B6B7A;
+    --thep:#1F3A5F; --vang:#F2B705; --vien:#D5DBE2; --loi:#B3261E; --ok:#1B7F4B;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--nen);color:var(--chu);font-family:"Be Vietnam Pro",system-ui,sans-serif;font-size:15px;line-height:1.5}
+  header{background:var(--thep);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  header h1{font-size:18px;margin:0;font-weight:700}
+  header .nguoi{font-size:13px;opacity:.85}
+  header button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
+  main{max-width:960px;margin:0 auto;padding:20px;display:grid;gap:20px}
+  @media(min-width:860px){main.luoi{grid-template-columns:340px 1fr;align-items:start}}
+  section{background:var(--the);border:1px solid var(--vien);border-radius:10px;padding:18px}
+  h2{font-size:16px;margin:0 0 14px}
+  label{display:block;font-size:13px;font-weight:500;margin:12px 0 4px}
+  input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--vien);border-radius:6px;font:inherit;background:#fff;color:var(--chu)}
+  textarea{min-height:84px;resize:vertical}
+  input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--vang);outline-offset:1px}
+  .nut{margin-top:16px;width:100%;background:var(--thep);color:#fff;border:0;border-radius:6px;padding:11px;font:inherit;font-weight:700;cursor:pointer}
+  .nut:disabled{opacity:.6;cursor:wait}
+  .nut-phu{background:transparent;color:var(--thep);border:1px solid var(--thep)}
+  .tab{display:flex;gap:6px;margin-bottom:6px}
+  .tab button{flex:1;padding:9px;border:1px solid var(--vien);background:#fff;border-radius:6px;cursor:pointer;font:inherit}
+  .tab button.chon{background:var(--thep);color:#fff;border-color:var(--thep)}
+  .tb{margin-top:12px;font-size:13px;min-height:18px}
+  .tb.loi{color:var(--loi)} .tb.ok{color:var(--ok)}
+  .dang-nhap{max-width:400px;margin:40px auto}
+  .bc{border-top:1px solid var(--vien);padding:14px 0}
+  .bc:first-of-type{border-top:0}
+  .bc-dau{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .bc-dau b{font-weight:700}
+  .meta{color:var(--chu-phu);font-size:13px}
+  .thanh{height:10px;background:var(--thep);border-radius:5px;overflow:hidden;margin:8px 0 2px}
+  .thanh i{display:block;height:100%;background:var(--vang)}
+  .vm{margin-top:6px;padding:8px 10px;border-left:3px solid var(--loi);background:#FBEDEC;font-size:14px}
+  .loc{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .loc select,.loc input{width:auto;flex:1;min-width:150px}
+  .trong{color:var(--chu-phu);padding:24px 0;text-align:center}
+  .an{display:none}
+  .tt{padding:10px 0;border-top:1px solid var(--vien)}
+  .the{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#E3E8EE;white-space:nowrap}
+  .the.tre{background:#FBEDEC;color:var(--loi)} .the.xong{background:#E1F3E9;color:var(--ok)} .the.lam{background:#FFF3CC}
+  .tong{font-size:30px;font-weight:700;line-height:1.1}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Báo cáo tiến độ</h1>
+  <div id="khuNguoi" class="an" style="display:none;align-items:center;gap:12px">
+    <span class="nguoi" id="tenNguoi"></span>
+    <button id="btnThoat">Đăng xuất</button>
+  </div>
+</header>
+
+<!-- Đăng nhập / Đăng ký -->
+<main id="viewDangNhap" class="dang-nhap">
+  <section>
+    <div class="tab">
+      <button id="tabVao" class="chon">Đăng nhập</button>
+      <button id="tabDk">Đăng ký</button>
+    </div>
+    <div id="oTen" class="an">
+      <label for="hoTen">Họ và tên</label>
+      <input id="hoTen" autocomplete="name">
+    </div>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email">
+    <label for="matKhau">Mật khẩu (ít nhất 6 ký tự)</label>
+    <input id="matKhau" type="password" autocomplete="current-password">
+    <button class="nut" id="btnDangNhap">Đăng nhập</button>
+    <button class="nut nut-phu" id="btnQuen" style="margin-top:10px">Quên mật khẩu?</button>
+    <div class="tb" id="tbDangNhap" role="status"></div>
+  </section>
+</main>
+
+<!-- Đặt mật khẩu mới (sau khi bấm link trong email) -->
+<main id="viewDoiMk" class="dang-nhap an">
+  <section>
+    <h2>Đặt mật khẩu mới</h2>
+    <label for="mk1">Mật khẩu mới (ít nhất 6 ký tự)</label>
+    <input id="mk1" type="password" autocomplete="new-password">
+    <label for="mk2">Nhập lại mật khẩu mới</label>
+    <input id="mk2" type="password" autocomplete="new-password">
+    <button class="nut" id="btnDoiMk">Lưu mật khẩu mới</button>
+    <div class="tb" id="tbDoiMk" role="status"></div>
+  </section>
+</main>
+
+<!-- Màn hình chính -->
+<main id="viewChinh" class="luoi an">
+  <div style="display:grid;gap:20px">
+    <section>
+      <h2>Gửi báo cáo hôm nay</h2>
+      <label for="ct">Công trình</label>
+      <select id="ct"></select>
+      <label for="hm">Hạng mục</label>
+      <select id="hm"><option value="">Không gắn hạng mục</option></select>
+      <label for="ngay">Ngày</label>
+      <input id="ngay" type="date">
+      <label for="pt">Hoàn thành của hạng mục: <b id="ptSo">0</b>%</label>
+      <input id="pt" type="range" min="0" max="100" step="5" value="0">
+      <label for="nd">Việc đã làm</label>
+      <textarea id="nd"></textarea>
+      <label for="vm">Vướng mắc (nếu có)</label>
+      <textarea id="vm" style="min-height:56px"></textarea>
+      <button class="nut" id="btnGui">Gửi báo cáo</button>
+      <div class="tb" id="tbGui" role="status"></div>
+    </section>
+
+    <section id="khuQuanLy" class="an">
+      <h2>Thêm công trình</h2>
+      <label for="ctTen">Tên công trình</label>
+      <input id="ctTen">
+      <label for="ctDiaDiem">Địa điểm</label>
+      <input id="ctDiaDiem">
+      <button class="nut nut-phu" id="btnThemCt">Thêm công trình</button>
+      <div class="tb" id="tbCt" role="status"></div>
+    </section>
+  </div>
+
+  <div style="display:grid;gap:20px">
+  <section>
+    <h2>Tiến độ công trình</h2>
+    <select id="tdCt" aria-label="Chọn công trình"></select>
+    <div id="tdTong" style="margin-top:12px"></div>
+    <div id="tdDs"></div>
+  </section>
+  <section>
+    <h2 id="tieuDeDs">Báo cáo của bạn</h2>
+    <div class="loc">
+      <select id="locCt"><option value="">Tất cả công trình</option></select>
+      <input id="locNgay" type="date" aria-label="Lọc theo ngày">
+    </div>
+    <div id="ds"></div>
+  </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL = "https://pukuqbypaanjpcuznaon.supabase.co";
+const SUPABASE_KEY = "sb_publishable_9dl92qviU6jfJI1HPe5R2g_jOk_OqKx";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hienThi = (el, hien, kieu) => { el.style.display = hien ? (kieu || "") : "none"; };
+function thongBao(el, text, loai){ el.textContent = text; el.className = "tb " + (loai || ""); }
+const homNay = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const ngayVN = s => s.split("-").reverse().join("/");
+
+let hoSo = null;
+let cheDoDangKy = false;
+
+// ---------- Đăng nhập / đăng ký ----------
+function datChe(dk){
+  cheDoDangKy = dk;
+  $("tabVao").classList.toggle("chon", !dk);
+  $("tabDk").classList.toggle("chon", dk);
+  $("oTen").style.display = dk ? "block" : "none";
+  $("btnDangNhap").textContent = dk ? "Tạo tài khoản" : "Đăng nhập";
+  $("btnQuen").style.display = dk ? "none" : "block";
+  $("matKhau").autocomplete = dk ? "new-password" : "current-password";
+  thongBao($("tbDangNhap"), "");
+}
+$("tabVao").onclick = () => datChe(false);
+$("tabDk").onclick = () => datChe(true);
+
+$("btnDangNhap").onclick = async () => {
+  const email = $("email").value.trim(), matKhau = $("matKhau").value;
+  const tb = $("tbDangNhap");
+  if(!email || matKhau.length < 6) return thongBao(tb, "Nhập email và mật khẩu ít nhất 6 ký tự.", "loi");
+  $("btnDangNhap").disabled = true;
+  if(cheDoDangKy){
+    const hoTen = $("hoTen").value.trim();
+    if(!hoTen){ $("btnDangNhap").disabled = false; return thongBao(tb, "Nhập họ và tên.", "loi"); }
+    const { data, error } = await sb.auth.signUp({ email, password: matKhau, options: { data: { ho_ten: hoTen } } });
+    if(error) thongBao(tb, "Không tạo được tài khoản: " + error.message, "loi");
+    else if(!data.session) thongBao(tb, "Đã tạo tài khoản. Kiểm tra email để xác nhận rồi đăng nhập.", "ok");
+  } else {
+    const { error } = await sb.auth.signInWithPassword({ email, password: matKhau });
+    if(error) thongBao(tb, "Sai email hoặc mật khẩu.", "loi");
+  }
+  $("btnDangNhap").disabled = false;
+};
+
+$("btnThoat").onclick = () => sb.auth.signOut();
+
+let dangDoiMk = location.hash.includes("type=recovery");
+
+$("btnQuen").onclick = async () => {
+  const tb = $("tbDangNhap"), email = $("email").value.trim();
+  if(!email) return thongBao(tb, "Nhập email của bạn vào ô Email trước, rồi bấm lại.", "loi");
+  if(location.protocol === "file:") return thongBao(tb, "Chức năng này chỉ chạy khi app đã đưa lên Vercel.", "loi");
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  if(error) return thongBao(tb, "Không gửi được email: " + error.message, "loi");
+  thongBao(tb, "Đã gửi email đặt lại mật khẩu. Kiểm tra hộp thư (cả mục Spam) và bấm vào đường link trong email.", "ok");
+};
+
+function hienDoiMk(){
+  hienThi($("viewDangNhap"), false);
+  hienThi($("viewChinh"), false);
+  hienThi($("khuNguoi"), false);
+  hienThi($("viewDoiMk"), true, "block");
+}
+
+$("btnDoiMk").onclick = async () => {
+  const tb = $("tbDoiMk"), a = $("mk1").value, b = $("mk2").value;
+  if(a.length < 6) return thongBao(tb, "Mật khẩu cần ít nhất 6 ký tự.", "loi");
+  if(a !== b) return thongBao(tb, "Hai mật khẩu chưa giống nhau.", "loi");
+  const { error } = await sb.auth.updateUser({ password: a });
+  if(error) return thongBao(tb, "Không đổi được mật khẩu: " + error.message, "loi");
+  dangDoiMk = false;
+  history.replaceState(null, "", location.pathname);
+  hienThi($("viewDoiMk"), false);
+  const { data } = await sb.auth.getSession();
+  capNhatPhien(data.session);
+};
+
+sb.auth.onAuthStateChange((ev, session) => {
+  if(ev === "PASSWORD_RECOVERY"){ dangDoiMk = true; hienDoiMk(); return; }
+  setTimeout(() => capNhatPhien(session), 0);
+});
+sb.auth.getSession().then(({ data }) => capNhatPhien(data.session));
+
+async function capNhatPhien(session){
+  if(dangDoiMk){ hienDoiMk(); return; }
+  if(!session){
+    hoSo = null;
+    hienThi($("viewDangNhap"), true, "block");
+    hienThi($("viewChinh"), false);
+    hienThi($("khuNguoi"), false);
+    return;
+  }
+  const { data, error } = await sb.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
+  if(error || !data){
+    await sb.auth.signOut();
+    return thongBao($("tbDangNhap"), error ? "Không đọc được hồ sơ: " + error.message + (error.code ? " (mã " + error.code + ")" : "") : "Tài khoản chưa có hồ sơ trong bảng profiles.", "loi");
+  }
+  hoSo = data;
+  const ql = hoSo.vai_tro === "quan_ly";
+  $("tenNguoi").textContent = hoSo.ho_ten + (ql ? " (quản lý)" : "");
+  hienThi($("khuNguoi"), true, "flex");
+  hienThi($("viewDangNhap"), false);
+  hienThi($("viewChinh"), true, "grid");
+  hienThi($("khuQuanLy"), ql, "block");
+  $("tieuDeDs").textContent = ql ? "Báo cáo của toàn công ty" : "Báo cáo của bạn";
+  $("ngay").value = homNay();
+  await taiCongTrinh();
+  await taiBaoCao();
+}
+
+// ---------- Công trình ----------
+async function taiCongTrinh(){
+  const { data, error } = await sb.from("cong_trinh").select("id,ten,dia_diem").order("ten");
+  if(error) return;
+  const opt = data.map(c => `<option value="${c.id}">${esc(c.ten)}</option>`).join("");
+  $("ct").innerHTML = data.length ? opt : `<option value="">Chưa có công trình</option>`;
+  $("locCt").innerHTML = `<option value="">Tất cả công trình</option>` + opt;
+  $("tdCt").innerHTML = opt;
+  await taiHangMuc($("ct").value);
+  taiTienDo();
+}
+
+const tien = n => Number(n).toLocaleString("vi-VN") + " đ";
+async function taiHangMuc(id){
+  const el = $("hm"), trong = `<option value="">Không gắn hạng mục</option>`;
+  if(!id){ el.innerHTML = trong; return; }
+  const { data } = await sb.from("hang_muc").select("id,stt,ten").eq("cong_trinh_id", Number(id)).eq("loai","cong_viec").order("stt");
+  el.innerHTML = trong + (data || []).map(h => `<option value="${h.id}">${h.stt}. ${esc(h.ten)}</option>`).join("");
+}
+
+async function taiTienDo(){
+  const id = $("tdCt").value, tong = $("tdTong"), ds = $("tdDs");
+  tong.innerHTML = "";
+  if(!id){ ds.innerHTML = `<div class="trong">Chưa có công trình.</div>`; return; }
+  const [h, b] = await Promise.all([
+    sb.from("hang_muc").select("*").eq("cong_trinh_id", Number(id)).order("stt"),
+    sb.from("bao_cao").select("hang_muc_id,phan_tram").eq("cong_trinh_id", Number(id)).not("hang_muc_id","is",null).order("ngay").order("created_at")
+  ]);
+  if(h.error) return ds.innerHTML = `<div class="trong">Chưa đọc được hạng mục. Hãy chạy file SQL tiến độ trong Supabase rồi tải lại trang.</div>`;
+  if(!h.data.length) return ds.innerHTML = `<div class="trong">Công trình này chưa có hạng mục.</div>`;
+  const pct = {};
+  (b.data || []).forEach(r => { pct[r.hang_muc_id] = r.phan_tram ?? 0; });
+  const hn = homNay(); let tongPt = 0;
+  const html = h.data.filter(x => x.loai === "cong_viec").map(x => {
+    const p = pct[x.id] ?? 0; tongPt += x.trong_so * p / 100;
+    let nhan = "Chưa đến", c = "";
+    if(p >= 100){ nhan = "Hoàn thành"; c = "xong"; }
+    else if(x.ket_thuc < hn){ nhan = "Trễ hạn"; c = "tre"; }
+    else if(x.bat_dau <= hn){ nhan = "Đang làm"; c = "lam"; }
+    return `<div class="tt"><div class="bc-dau"><b>${x.stt}. ${esc(x.ten)}</b><span class="the ${c}">${nhan}</span></div>
+      <div class="meta">Kế hoạch ${ngayVN(x.bat_dau)} – ${ngayVN(x.ket_thuc)}</div>
+      <div class="thanh"><i style="width:${p}%"></i></div><div class="meta">${p}% hoàn thành</div></div>`;
+  }).join("");
+  const khac = h.data.filter(x => x.loai !== "cong_viec").map(x =>
+    `<div class="tt"><b>${esc(x.ten)}</b><div class="meta">${ngayVN(x.bat_dau)} – ${ngayVN(x.ket_thuc)}${x.so_tien ? " · " + tien(x.so_tien) : ""}</div></div>`).join("");
+  tong.innerHTML = `<div class="tong">${Math.round(tongPt)}%</div><div class="meta">Hoàn thành toàn công trình (tính theo trọng số hạng mục)</div>`;
+  ds.innerHTML = html + (khac ? `<h2 style="margin-top:18px">Mốc thanh toán và bảo hành</h2>` + khac : "");
+}
+$("ct").onchange = () => taiHangMuc($("ct").value);
+$("tdCt").onchange = taiTienDo;
+
+$("btnThemCt").onclick = async () => {
+  const ten = $("ctTen").value.trim();
+  if(!ten) return thongBao($("tbCt"), "Nhập tên công trình.", "loi");
+  const { error } = await sb.from("cong_trinh").insert({ ten, dia_diem: $("ctDiaDiem").value.trim() || null });
+  if(error) return thongBao($("tbCt"), "Không thêm được: " + error.message, "loi");
+  $("ctTen").value = ""; $("ctDiaDiem").value = "";
+  thongBao($("tbCt"), "Đã thêm công trình.", "ok");
+  taiCongTrinh();
+};
+
+// ---------- Báo cáo ----------
+$("pt").oninput = () => { $("ptSo").textContent = $("pt").value; };
+
+$("btnGui").onclick = async () => {
+  const tb = $("tbGui");
+  const congTrinhId = $("ct").value, noiDung = $("nd").value.trim();
+  if(!congTrinhId) return thongBao(tb, "Chọn công trình.", "loi");
+  if(!noiDung) return thongBao(tb, "Nhập việc đã làm.", "loi");
+  $("btnGui").disabled = true;
+  const dong = {
+    user_id: hoSo.id,
+    cong_trinh_id: Number(congTrinhId),
+    ngay: $("ngay").value || homNay(),
+    noi_dung: noiDung,
+    phan_tram: Number($("pt").value),
+    vuong_mac: $("vm").value.trim() || null
+  };
+  if($("hm").value) dong.hang_muc_id = Number($("hm").value);
+  const { error } = await sb.from("bao_cao").insert(dong);
+  $("btnGui").disabled = false;
+  if(error) return thongBao(tb, "Không gửi được: " + error.message, "loi");
+  $("nd").value = ""; $("vm").value = "";
+  thongBao(tb, "Đã gửi báo cáo.", "ok");
+  taiBaoCao();
+  taiTienDo();
+};
+
+$("locCt").onchange = taiBaoCao;
+$("locNgay").onchange = taiBaoCao;
+
+async function taiBaoCao(){
+  let q = sb.from("bao_cao")
+    .select("id,ngay,noi_dung,phan_tram,vuong_mac,created_at,profiles(ho_ten),cong_trinh(ten)")
+    .order("ngay", { ascending: false }).order("created_at", { ascending: false }).limit(100);
+  if($("locCt").value) q = q.eq("cong_trinh_id", Number($("locCt").value));
+  if($("locNgay").value) q = q.eq("ngay", $("locNgay").value);
+  const { data, error } = await q;
+  const ds = $("ds");
+  if(error) return ds.innerHTML = `<div class="trong">Không tải được báo cáo: ${esc(error.message)}</div>`;
+  if(!data.length) return ds.innerHTML = `<div class="trong">Chưa có báo cáo nào. Gửi báo cáo đầu tiên ở khung bên trái.</div>`;
+  ds.innerHTML = data.map(b => `
+    <div class="bc">
+      <div class="bc-dau">
+        <b>${esc(b.cong_trinh?.ten)}</b>
+        <span class="meta">${esc(b.profiles?.ho_ten)} · ${ngayVN(b.ngay)}</span>
+      </div>
+      <div class="thanh" role="img" aria-label="Hoàn thành ${b.phan_tram ?? 0}%"><i style="width:${b.phan_tram ?? 0}%"></i></div>
+      <div class="meta">${b.phan_tram ?? 0}% hoàn thành</div>
+      <div style="margin-top:6px;white-space:pre-wrap">${esc(b.noi_dung)}</div>
+      ${b.vuong_mac ? `<div class="vm">Vướng mắc: ${esc(b.vuong_mac)}</div>` : ""}
+    </div>`).join("");
+}
+</script>
+</body>
+</html>
