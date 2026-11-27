@@ -238,7 +238,7 @@ function vCt(){
     <div class="card"><h3>Báo cáo gần đây</h3><div id="dsbc"></div></div>` : "";
   return ve + `<div class="cot ${isNV() ? "hai" : ""}"><div>
     <div class="card ${xong ? "xong" : ""}"><div class="dau"><div><h1>${esc(c.ten)}</h1><div class="meta">${esc(c.dia_diem || "")}</div></div>
-      ${isQL() ? `<div class="hd" style="margin:0"><button class="btn phu nho" data-act="an">${c.rieng_tu ? "Hiện với khách" : "Ẩn với khách"}</button><button class="btn ${xong ? "phu" : ""} nho" data-act="tt">${xong ? "Mở lại thi công" : "Đánh dấu hoàn thành"}</button></div>` : ""}</div>
+      ${isQL() ? `<div class="hd" style="margin:0;flex-wrap:wrap"><button class="btn phu nho" data-act="an">${c.rieng_tu ? "Hiện với khách" : "Ẩn với khách"}</button><button class="btn ${xong ? "phu" : ""} nho" data-act="tt">${xong ? "Mở lại thi công" : "Đánh dấu hoàn thành"}</button><button class="btn do nho" data-act="xoa">Xóa công trình</button></div>` : ""}</div>
       <div class="thanh"><i style="width:${t.p}%"></i></div><div class="pt">${t.p}%</div>
       <div class="meta">${xong ? "Công trình đã hoàn thành" : "Hoàn thành toàn công trình"}</div></div>
     ${isNV() ? lienHe(c.id) : ""}
@@ -316,6 +316,14 @@ document.addEventListener("click", async e => {
     const { error } = await sb.from("cong_trinh_lien_he").upsert({ cong_trinh_id:route.id, sdt_chu_nha:sdt || null, link_vi_tri:link || null, cap_nhat_luc:new Date().toISOString() }, { onConflict:"cong_trinh_id" });
     if(error) return toast(error.message, "loi");
     toast("Đã lưu thông tin liên hệ."); return loadAll();
+  }
+  if(a === "xoa"){
+    const c = cache.ct.find(x => x.id === route.id);
+    const nhap = prompt("Xóa công trình sẽ xóa vĩnh viễn toàn bộ hạng mục, báo cáo và thông tin liên hệ của công trình này, không khôi phục được.\n\nGõ đúng tên công trình để xác nhận:\n" + c.ten);
+    if(nhap === null) return;
+    if(nhap.trim() !== c.ten.trim()) return toast("Tên không khớp, chưa xóa gì cả.", "loi");
+    if(await ghi(sb.from("cong_trinh").delete().eq("id", c.id), "Không xóa được. Chỉ quản lý mới có quyền xóa công trình.")){ toast("Đã xóa công trình."); route = { v:"home" }; loadAll(); }
+    return;
   }
   if(a === "an"){
     const c = cache.ct.find(x => x.id === route.id);
