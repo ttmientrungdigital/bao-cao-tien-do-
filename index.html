@@ -56,6 +56,7 @@ textarea{min-height:70px;resize:vertical}.tv select{width:auto;min-width:170px;m
 .chip.on{background:var(--thep);color:#fff;border-color:var(--thep)}.tv select.nho,.hd select{width:auto;padding:4px 8px;font-size:13px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--chu);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 #toast.show{opacity:1}#toast.loi{background:var(--loi)}
+.the.ma{background:var(--thep);color:#fff;font-weight:700;letter-spacing:.3px;font-variant-numeric:tabular-nums}
 .the.cham{background:#FFF0D6;color:#8A5A00}.the.dung{background:#EEE7F7;color:#5B3B8C}
 .kh{font-size:13px;margin-top:2px}.kh b{color:var(--loi)}.kh.dat b{color:var(--ok)}
 .canh{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:16px}
@@ -341,7 +342,7 @@ function theCt(c){
   const dong = xong ? "Đã hoàn thành" : !t.cv.length ? "Chưa có hạng mục" : t.hienTai ? "Đang làm: " + esc(t.hienTai.ten) : "Đã xong các hạng mục";
   return `<div class="card ct ${c.loai === "xay_dung" ? "xd" : ""} ${xong ? "xong" : ""}" data-act="ct" data-id="${c.id}">
     <div class="dau"><button class="tieude" data-act="ct" data-id="${c.id}">${esc(c.ten)}</button>${isNV() ? `<button class="sao ${cache.bs.has(c.id) ? "on" : ""}" data-act="bam" data-id="${c.id}" aria-pressed="${cache.bs.has(c.id)}" aria-label="Bám sát thi công" title="Bám sát thi công">${cache.bs.has(c.id) ? "★" : "☆"}</button>` : ""}</div>
-    <div class="meta"><span class="the">${LOAI[c.loai] || "Thang máy"}</span> ${c.rieng_tu ? '<span class="the">Ẩn với khách</span>' : ""} ${esc(c.dia_diem || "")}</div>
+    <div class="meta">${c.ma ? `<span class="the ma">${esc(c.ma)}</span> ` : ""}<span class="the">${LOAI[c.loai] || "Thang máy"}</span> ${c.rieng_tu ? '<span class="the">Ẩn với khách</span>' : ""} ${esc(c.dia_diem || "")}</div>
     <div class="thanh"><i style="width:${t.p}%"></i></div>
     <div class="pt">${t.p}%</div><div class="meta">${dong}</div>${!xong && isNV() ? dongKh(t) : ""}</div>`;
 }
@@ -369,7 +370,7 @@ function canChuY(){
 }
 function dsHtml(){
   const q = bo(loc.q);
-  const ds = cache.ct.filter(c => (!loc.loai || c.loai === loc.loai) && (!q || bo(c.ten + " " + (c.dia_diem || "")).includes(q)));
+  const ds = cache.ct.filter(c => (!loc.loai || c.loai === loc.loai) && (!q || bo((c.ma || "") + " " + c.ten + " " + (c.dia_diem || "")).includes(q)));
   const hoat = ds.filter(c => c.trang_thai !== "hoan_thanh");
   const bs = isNV() ? hoat.filter(c => cache.bs.has(c.id)) : [], dang = hoat.filter(c => !bs.includes(c)), xong = ds.filter(c => c.trang_thai === "hoan_thanh");
   const nhom = (t, a, rong) => a.length ? `<h2>${t} (${a.length})</h2><div class="luoi">${a.map(theCt).join("")}</div>` : (rong ? `<h2>${t} (0)</h2><div class="meta">${rong}</div>` : "");
@@ -385,7 +386,7 @@ function vHome(){
       <label for="ctKv">Khu vực</label>${selKv('id="ctKv"', me.khu_vuc || "", "Chọn khu vực")}<label for="ctCn">Chi nhánh (nếu có)</label>${selCn('id="ctCn"', me.chi_nhanh || "", "Không thuộc chi nhánh")}
       <button class="btn" data-act="them" style="margin-top:14px">Thêm</button></div>` : ""}
     ${canChuY()}
-    <div class="tool"><input id="tim" type="search" placeholder="Tìm công trình theo tên hoặc địa điểm..." value="${esc(loc.q)}" aria-label="Tìm công trình"><div class="chips">${chip("", "Tất cả")}${chip("thang_may", "Thang máy")}${chip("xay_dung", "Xây dựng")}</div></div>
+    <div class="tool"><input id="tim" type="search" placeholder="Tìm theo mã, tên hoặc địa điểm..." value="${esc(loc.q)}" aria-label="Tìm công trình"><div class="chips">${chip("", "Tất cả")}${chip("thang_may", "Thang máy")}${chip("xay_dung", "Xây dựng")}</div></div>
     <div id="dsCt">${dsHtml()}</div>`;
 }
 // Người được giao vào công trình: tổ đội chỉ thấy công trình mình được giao
@@ -436,7 +437,7 @@ function vCt(){
       <div class="meta" style="margin-top:10px">Mỗi ngày một báo cáo, ghi được nhiều hạng mục. Gửi nhầm? Bạn tự sửa hoặc hủy được trong 24 giờ; quản lý sửa được mọi lúc.</div></div>` : "";
   const dsBc = isNV() ? `<div class="card"><h3>Báo cáo gần đây</h3><div id="dsbc"></div></div>` : "";
   return ve + `<div class="cot ${isNV() ? "hai" : ""}"><div>
-    <div class="card ${xong ? "xong" : ""}"><div class="dau"><div><h1>${esc(c.ten)}</h1><div class="meta">${esc(c.dia_diem || "")}</div></div>
+    <div class="card ${xong ? "xong" : ""}"><div class="dau"><div>${c.ma ? `<span class="the ma" style="font-size:13px">${esc(c.ma)}</span>` : ""}<h1 style="margin-top:6px">${esc(c.ten)}</h1><div class="meta">${esc(c.dia_diem || "")}</div></div>
       ${qlCt() ? `<div class="hd" style="margin:0;flex-wrap:wrap">${selKv(`data-ctkv="${c.id}" aria-label="Khu vực"`, c.khu_vuc || "", "Chưa chọn khu vực")}${selCn(`data-ctcn="${c.id}" aria-label="Chi nhánh"`, c.chi_nhanh || "", "Không thuộc CN")}<select data-loai="${c.id}" aria-label="Loại công trình"><option value="thang_may" ${c.loai !== "xay_dung" ? "selected" : ""}>Thang máy</option><option value="xay_dung" ${c.loai === "xay_dung" ? "selected" : ""}>Xây dựng</option></select><button class="btn phu nho" data-act="an">${c.rieng_tu ? "Hiện với khách" : "Ẩn với khách"}</button><button class="btn ${xong ? "phu" : ""} nho" data-act="tt">${xong ? "Mở lại thi công" : "Đánh dấu hoàn thành"}</button>${isQL() ? `<button class="btn do nho" data-act="xoa">Xóa công trình</button>` : ""}</div>` : `<div class="meta">${KV[c.khu_vuc] || ""}${c.chi_nhanh ? " · " + CN[c.chi_nhanh] : ""}</div>`}</div>
       <div class="thanh"><i style="width:${t.p}%"></i></div><div class="pt">${t.p}%</div>
       <div class="meta">${xong ? "Công trình đã hoàn thành" : "Hoàn thành toàn công trình"}</div>${!xong && isNV() ? dongKh(t) : ""}${isNV() ? `<div class="hd" style="flex-wrap:wrap"><button class="btn phu nho" data-act="bam" data-id="${c.id}">${cache.bs.has(c.id) ? "★ Đang bám sát" : "☆ Bám sát thi công"}</button><button class="btn phu nho" data-act="chiase">🔗 Gửi link công trình</button></div>` : ""}</div>
@@ -643,7 +644,7 @@ document.addEventListener("click", async e => {
     if(!$("ctKv").value) return toast("Chọn khu vực của công trình.", "loi");
     const { error } = await sb.from("cong_trinh").insert({ ten, dia_diem: $("ctDiaDiem").value.trim() || null, loai: $("ctLoai").value, trang_thai:"dang_thi_cong", khu_vuc: $("ctKv").value, chi_nhanh: $("ctCn").value || null });
     if(error) return toast(error.message, "loi");
-    toast("Đã thêm công trình."); return loadAll();
+    toast("Đã thêm công trình. Mã công trình được tạo tự động."); return loadAll();
   }
   if(a === "tt"){
     const c = cache.ct.find(x => x.id === route.id), tc = tinh(c.id);
@@ -680,7 +681,7 @@ document.addEventListener("click", async e => {
   if(a === "boanhcu"){ anhCu.splice(Number(t.dataset.i), 1); veAnh(); return; }
   if(a === "chiase"){
     const c = cache.ct.find(x => x.id === route.id), url = location.origin + location.pathname + "#/ct/" + c.id;
-    if(navigator.share && matchMedia("(pointer:coarse)").matches){ try { await navigator.share({ title:c.ten, text:"Theo dõi tiến độ công trình " + c.ten, url }); } catch {} return; }
+    if(navigator.share && matchMedia("(pointer:coarse)").matches){ try { await navigator.share({ title:c.ten, text:"Theo dõi tiến độ công trình " + (c.ma ? c.ma + " – " : "") + c.ten, url }); } catch {} return; }
     try { await navigator.clipboard.writeText(url); toast("Đã sao chép link. Dán vào Zalo để gửi."); } catch { prompt("Sao chép link này để gửi qua Zalo:", url); }
     return;
   }
