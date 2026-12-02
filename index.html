@@ -135,7 +135,24 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const ngayVN = s => s ? s.split("-").reverse().join("/") : "";
 const homNay = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const tien = n => Number(n).toLocaleString("vi-VN") + " đ";
-const VT = { quan_ly:"Quản lý", nhan_vien:"Nhân viên", khach_hang:"Khách hàng", cho_duyet:"Chờ duyệt" };
+// Vai trò theo sơ đồ công ty (xem sql/phan-quyen-theo-so-do.sql). Quyền thật do Supabase kiểm tra; app chỉ ẩn/hiện nút cho gọn.
+const VT = { ban_giam_doc:"Ban giám đốc", quan_tri:"Quản trị hệ thống", quan_ly_khu_vuc:"Quản lý khu vực", chi_huy_truong:"Chỉ huy trưởng",
+  ky_thuat:"Kỹ thuật / Trưởng CN", to_doi:"Tổ đội / Bảo trì", ke_toan:"Kế toán", kinh_doanh:"Kinh doanh & CSKH",
+  hanh_chinh:"Hành chính nhân sự", khach_hang:"Khách hàng", cho_duyet:"Chờ duyệt" };
+const VT_CU = { quan_ly:"quan_tri", nhan_vien:"to_doi" };
+const KV = { bac:"Miền Bắc", trung:"Miền Trung", nam:"Miền Nam" }, CN = { hue:"CN Huế", da_nang:"CN Đà Nẵng", gia_lai:"CN Gia Lai" };
+const co = (...ds) => ds.includes(me?.vai_tro);
+const NOI_BO = ["ban_giam_doc","quan_tri","quan_ly_khu_vuc","chi_huy_truong","ky_thuat","to_doi","ke_toan","kinh_doanh","hanh_chinh"];
+const isNV = () => co(...NOI_BO);                                                    // người trong công ty
+const isQL = () => co("ban_giam_doc","quan_tri");                                    // xóa công trình
+const quanLyTk = () => co("ban_giam_doc","quan_tri","hanh_chinh");                   // duyệt tài khoản
+const guiBC = () => co("ban_giam_doc","quan_tri","quan_ly_khu_vuc","chi_huy_truong","ky_thuat","to_doi");
+const qlCt = () => co("ban_giam_doc","quan_tri","quan_ly_khu_vuc","chi_huy_truong","ky_thuat"); // sửa hạng mục, giao người
+const themCt = () => co("ban_giam_doc","quan_tri","quan_ly_khu_vuc","chi_huy_truong","kinh_doanh");
+const xemTien = () => co("ban_giam_doc","quan_tri","ke_toan","quan_ly_khu_vuc");
+const xemLh = () => co("ban_giam_doc","quan_tri","quan_ly_khu_vuc","chi_huy_truong","ky_thuat","to_doi","kinh_doanh");
+const selKv = (attr, v, rong) => `<select ${attr}><option value="">${rong}</option>${Object.entries(KV).map(([k, t]) => `<option value="${k}" ${k === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+const selCn = (attr, v, rong) => `<select ${attr}><option value="">${rong}</option>${Object.entries(CN).map(([k, t]) => `<option value="${k}" ${k === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
 let me = null, route = { v:"home" }, cache = { ct:[], hm:[], bs:new Set() }, loc = { q:"", loai:"" };
 // Form báo cáo: mỗi báo cáo = 1 người + 1 công trình + 1 ngày, ghi được nhiều hạng mục (mỗi hạng mục là 1 dòng trong bảng bao_cao)
 let dongs = [], nhomSua = null, anhCu = [], urlAnh = {}, bcNhom = [];
@@ -169,7 +186,6 @@ async function taiAnhLen(){
   return ds;
 }
 const bo = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
-const isQL = () => me?.vai_tro === "quan_ly", isNV = () => ["quan_ly","nhan_vien"].includes(me?.vai_tro);
 
 function toast(m, k){ const e = $("toast"); e.textContent = m; e.className = "show " + (k || ""); clearTimeout(toast.t); toast.t = setTimeout(() => e.className = "", 3500); }
 function msg(el, t, k){ el.textContent = t; el.className = "tb " + (k || ""); }
@@ -241,17 +257,23 @@ async function capNhatPhien(session){
     await sb.auth.signOut();
     return msg($("tbDangNhap"), error ? "Không đọc được hồ sơ: " + error.message : "Tài khoản chưa có hồ sơ.", "loi");
   }
-  me = data; route = docHash(); show("app"); await loadAll();
+  me = data; me.vai_tro = VT_CU[me.vai_tro] || me.vai_tro;
+  route = docHash(); show("app"); await loadAll();
 }
 
 // ---------- Dữ liệu ----------
 async function loadAll(){
-  const [c, h, l, bs] = await Promise.all([
+  const rong = Promise.resolve({ data:[] });
+  const [c, h, l, bs, tv, ng] = await Promise.all([
     sb.from("cong_trinh").select("*").order("created_at", { ascending:false }),
     sb.from("hang_muc").select("*").order("stt"),
-    isNV() ? sb.from("cong_trinh_lien_he").select("*") : Promise.resolve({ data:[] }),
-    isNV() ? sb.from("bam_sat").select("cong_trinh_id").eq("user_id", me.id) : Promise.resolve({ data:[] })
+    xemLh() ? sb.from("cong_trinh_lien_he").select("*") : rong,
+    isNV() ? sb.from("bam_sat").select("cong_trinh_id").eq("user_id", me.id) : rong,
+    isNV() ? sb.from("thanh_vien_cong_trinh").select("cong_trinh_id,user_id") : rong,
+    isNV() ? sb.from("profiles").select("id,ho_ten,vai_tro") : rong
   ]);
+  cache.tv = tv.data || []; cache.tvLoi = !!tv.error;
+  cache.nguoi = (ng.data || []).map(p => ({ ...p, vai_tro: VT_CU[p.vai_tro] || p.vai_tro }));
   if(c.error || h.error){
     $("app").innerHTML = `<div class="card">Không tải được dữ liệu: ${esc((c.error || h.error).message)}.<br>Hãy chạy file SQL Bước 3 trong Supabase rồi tải lại trang.</div>`;
     return;
@@ -342,7 +364,7 @@ function canChuY(){
     ${o("vg", "Đang thi công, chưa báo cáo hôm nay", chuaBc, c => link(c.id, c.ten), "Tất cả đã báo cáo.")}
     ${o("do", "Hạng mục trễ / chậm bắt đầu", tre, x => link(x.cong_trinh_id, tenCt(x.cong_trinh_id) + ": " + x.ten), "Không có hạng mục trễ.")}
     ${o("do", "Vướng mắc 7 ngày qua", vm, b => link(b.cong_trinh_id, tenCt(b.cong_trinh_id) + " (" + ngayVN(b.ngay) + "): " + (b.vuong_mac.length > 80 ? b.vuong_mac.slice(0, 80) + "…" : b.vuong_mac)), "Không có vướng mắc.")}
-    ${isQL() ? o("xd", "Mốc thanh toán 7 ngày tới", tt, x => link(x.cong_trinh_id, tenCt(x.cong_trinh_id) + ": " + tien(x.so_tien) + " · " + ngayVN(x.bat_dau)), "Không có mốc nào.") : ""}
+    ${xemTien() ? o("xd", "Mốc thanh toán 7 ngày tới", tt, x => link(x.cong_trinh_id, tenCt(x.cong_trinh_id) + ": " + tien(x.so_tien) + " · " + ngayVN(x.bat_dau)), "Không có mốc nào.") : ""}
   </div>`;
 }
 function dsHtml(){
@@ -355,12 +377,27 @@ function dsHtml(){
 }
 function vHome(){
   const chip = (l, t) => `<button class="chip ${loc.loai === l ? "on" : ""}" data-act="loc" data-l="${l}" aria-pressed="${loc.loai === l}">${t} (${cache.ct.filter(c => !l || c.loai === l).length})</button>`;
-  return `<div class="dau"><div><h1>Công trình</h1><div class="meta">Tiến độ các công trình${isNV() ? " của công ty" : ""}</div></div>
-    ${isNV() ? `<div style="display:flex;gap:8px">${isQL() ? `<button class="btn phu" data-act="tv">Thành viên</button>` : ""}<button class="btn" data-act="moform">+ Thêm công trình</button></div>` : ""}</div>
-    ${isNV() ? `<div class="card" id="fThem" hidden style="margin-top:14px"><label for="ctLoai">Loại công trình</label><select id="ctLoai"><option value="thang_may">Thang máy</option><option value="xay_dung">Xây dựng</option></select><label for="ctTen">Tên công trình</label><input id="ctTen"><label for="ctDiaDiem">Địa điểm</label><input id="ctDiaDiem"><button class="btn" data-act="them" style="margin-top:14px">Thêm</button></div>` : ""}
+  const nut = (quanLyTk() ? `<button class="btn phu" data-act="tv">Thành viên</button>` : "") + (themCt() ? `<button class="btn" data-act="moform">+ Thêm công trình</button>` : "");
+  if(co("hanh_chinh")) return `<h1>Xin chào ${esc(me.ho_ten)}</h1><div class="card" style="margin-top:14px">Vai trò <b>Hành chính nhân sự</b> dùng để duyệt tài khoản và cập nhật thông tin nhân sự. Công trình và báo cáo do bộ phận kỹ thuật quản lý.<div class="hd">${nut}</div></div>`;
+  return `<div class="dau"><div><h1>Công trình</h1><div class="meta">${isNV() ? (co("to_doi") ? "Các công trình bạn được giao" : co("quan_ly_khu_vuc") ? "Công trình " + (KV[me.khu_vuc] || "khu vực của bạn") + " và công trình được giao" : "Tiến độ các công trình của công ty") : "Tiến độ công trình của bạn"}</div></div>
+    ${nut ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${nut}</div>` : ""}</div>
+    ${themCt() ? `<div class="card" id="fThem" hidden style="margin-top:14px"><label for="ctLoai">Loại công trình</label><select id="ctLoai"><option value="thang_may">Thang máy</option><option value="xay_dung">Xây dựng</option></select><label for="ctTen">Tên công trình</label><input id="ctTen"><label for="ctDiaDiem">Địa điểm</label><input id="ctDiaDiem">
+      <label for="ctKv">Khu vực</label>${selKv('id="ctKv"', me.khu_vuc || "", "Chọn khu vực")}<label for="ctCn">Chi nhánh (nếu có)</label>${selCn('id="ctCn"', me.chi_nhanh || "", "Không thuộc chi nhánh")}
+      <button class="btn" data-act="them" style="margin-top:14px">Thêm</button></div>` : ""}
     ${canChuY()}
     <div class="tool"><input id="tim" type="search" placeholder="Tìm công trình theo tên hoặc địa điểm..." value="${esc(loc.q)}" aria-label="Tìm công trình"><div class="chips">${chip("", "Tất cả")}${chip("thang_may", "Thang máy")}${chip("xay_dung", "Xây dựng")}</div></div>
     <div id="dsCt">${dsHtml()}</div>`;
+}
+// Người được giao vào công trình: tổ đội chỉ thấy công trình mình được giao
+function giaoNguoi(id){
+  if(cache.tvLoi) return `<div class="card" style="margin-top:16px"><h3>Người được giao</h3><div class="meta">Chưa bật. Chạy file <b>sql/phan-quyen-theo-so-do.sql</b> trong Supabase rồi tải lại trang.</div></div>`;
+  const tenNg = uid => cache.nguoi.find(p => p.id === uid);
+  const ds = cache.tv.filter(x => x.cong_trinh_id === id).map(x => tenNg(x.user_id) || { id:x.user_id, ho_ten:"(không rõ)", vai_tro:"" });
+  const co_the = cache.nguoi.filter(p => NOI_BO.includes(p.vai_tro) && !["hanh_chinh","ke_toan"].includes(p.vai_tro) && !ds.some(d => d.id === p.id))
+    .sort((a, b) => a.ho_ten.localeCompare(b.ho_ten, "vi"));
+  return `<div class="card" style="margin-top:16px"><h3>Người được giao <span class="the">${ds.length}</span></h3>
+    ${ds.length ? `<ul class="dshm">${ds.map(p => `<li>${esc(p.ho_ten)} <span class="meta" style="font-weight:400">${VT[p.vai_tro] || ""}${qlCt() ? ` <button class="btn do nho" style="padding:1px 8px;font-size:12px;margin-left:6px" data-act="bogiao" data-uid="${p.id}">Bỏ</button>` : ""}</span></li>`).join("")}</ul>` : `<div class="meta">Chưa giao cho ai. Tổ đội chỉ thấy công trình khi được giao.</div>`}
+    ${qlCt() && co_the.length ? `<div class="hd"><select id="chonNguoi" aria-label="Chọn người để giao"><option value="">Chọn người để giao…</option>${co_the.map(p => `<option value="${p.id}">${esc(p.ho_ten)} · ${VT[p.vai_tro]}</option>`).join("")}</select><button class="btn nho" data-act="giao">Giao</button></div>` : ""}</div>`;
 }
 function lienHe(id){
   if(cache.lhLoi) return `<div class="card" style="margin-top:16px"><h3>Liên hệ chủ nhà</h3><div class="meta">Chưa đọc được. Hãy chạy file SQL Bước 5 trong Supabase rồi tải lại trang.</div></div>`;
@@ -384,9 +421,9 @@ function vCt(){
       <div class="meta">Kế hoạch ${ngayVN(x.bat_dau)} – ${ngayVN(x.ket_thuc)}</div>
       <div class="thanh nho"><i style="width:${p}%"></i></div><div class="meta">${p}% hoàn thành</div></div>`;
   }).join("");
-  const khac = cache.hm.filter(x => x.cong_trinh_id === c.id && x.loai !== "cong_viec" && (isNV() || x.loai === "bao_hanh"))
+  const khac = cache.hm.filter(x => x.cong_trinh_id === c.id && x.loai !== "cong_viec")
     .map(x => `<div class="hm"><b>${esc(x.ten)}</b><div class="meta">${ngayVN(x.bat_dau)} – ${ngayVN(x.ket_thuc)}${x.so_tien ? " · " + tien(x.so_tien) : ""}</div></div>`).join("");
-  const form = isNV() ? `<div class="card" id="fbc"><h3 id="fbcTieu">Báo cáo ngày</h3>
+  const form = guiBC() ? `<div class="card" id="fbc"><h3 id="fbcTieu">Báo cáo ngày</h3>
       <div id="fbcBao"></div>
       <label for="ngay">Ngày</label><input id="ngay" type="date" max="${hn}">
       <label>Hạng mục đã làm và % hoàn thành mới</label>
@@ -396,28 +433,30 @@ function vCt(){
       <label for="vm">Vướng mắc (nếu có)</label><textarea id="vm" style="min-height:50px" placeholder="Để trống nếu không có"></textarea>
       ${cache.coAnh ? `<label>Ảnh hiện trường (tối đa ${MAX_ANH} ảnh)</label><div class="chonanh"><label class="btn phu nho" style="margin:0;font-weight:500">📷 Chụp / chọn ảnh<input id="anh" type="file" accept="image/*" multiple></label><span class="meta" id="anhSo">Chưa có ảnh</span></div><div class="anh" id="anhXem"></div>` : ""}
       <div class="hd" style="margin-top:16px"><button class="btn" id="gui" data-act="gui">Gửi báo cáo</button><button class="btn phu" id="huysua" data-act="huysua" hidden>Hủy sửa</button></div>
-      <div class="meta" style="margin-top:10px">Mỗi ngày một báo cáo, ghi được nhiều hạng mục. Gửi nhầm? Bạn tự sửa hoặc hủy được trong 24 giờ; quản lý sửa được mọi lúc.</div></div>
-    <div class="card"><h3>Báo cáo gần đây</h3><div id="dsbc"></div></div>` : "";
+      <div class="meta" style="margin-top:10px">Mỗi ngày một báo cáo, ghi được nhiều hạng mục. Gửi nhầm? Bạn tự sửa hoặc hủy được trong 24 giờ; quản lý sửa được mọi lúc.</div></div>` : "";
+  const dsBc = isNV() ? `<div class="card"><h3>Báo cáo gần đây</h3><div id="dsbc"></div></div>` : "";
   return ve + `<div class="cot ${isNV() ? "hai" : ""}"><div>
     <div class="card ${xong ? "xong" : ""}"><div class="dau"><div><h1>${esc(c.ten)}</h1><div class="meta">${esc(c.dia_diem || "")}</div></div>
-      ${isQL() ? `<div class="hd" style="margin:0;flex-wrap:wrap"><select data-loai="${c.id}" aria-label="Loại công trình"><option value="thang_may" ${c.loai !== "xay_dung" ? "selected" : ""}>Thang máy</option><option value="xay_dung" ${c.loai === "xay_dung" ? "selected" : ""}>Xây dựng</option></select><button class="btn phu nho" data-act="an">${c.rieng_tu ? "Hiện với khách" : "Ẩn với khách"}</button><button class="btn ${xong ? "phu" : ""} nho" data-act="tt">${xong ? "Mở lại thi công" : "Đánh dấu hoàn thành"}</button><button class="btn do nho" data-act="xoa">Xóa công trình</button></div>` : ""}</div>
+      ${qlCt() ? `<div class="hd" style="margin:0;flex-wrap:wrap">${selKv(`data-ctkv="${c.id}" aria-label="Khu vực"`, c.khu_vuc || "", "Chưa chọn khu vực")}${selCn(`data-ctcn="${c.id}" aria-label="Chi nhánh"`, c.chi_nhanh || "", "Không thuộc CN")}<select data-loai="${c.id}" aria-label="Loại công trình"><option value="thang_may" ${c.loai !== "xay_dung" ? "selected" : ""}>Thang máy</option><option value="xay_dung" ${c.loai === "xay_dung" ? "selected" : ""}>Xây dựng</option></select><button class="btn phu nho" data-act="an">${c.rieng_tu ? "Hiện với khách" : "Ẩn với khách"}</button><button class="btn ${xong ? "phu" : ""} nho" data-act="tt">${xong ? "Mở lại thi công" : "Đánh dấu hoàn thành"}</button>${isQL() ? `<button class="btn do nho" data-act="xoa">Xóa công trình</button>` : ""}</div>` : `<div class="meta">${KV[c.khu_vuc] || ""}${c.chi_nhanh ? " · " + CN[c.chi_nhanh] : ""}</div>`}</div>
       <div class="thanh"><i style="width:${t.p}%"></i></div><div class="pt">${t.p}%</div>
       <div class="meta">${xong ? "Công trình đã hoàn thành" : "Hoàn thành toàn công trình"}</div>${!xong && isNV() ? dongKh(t) : ""}${isNV() ? `<div class="hd" style="flex-wrap:wrap"><button class="btn phu nho" data-act="bam" data-id="${c.id}">${cache.bs.has(c.id) ? "★ Đang bám sát" : "☆ Bám sát thi công"}</button><button class="btn phu nho" data-act="chiase">🔗 Gửi link công trình</button></div>` : ""}</div>
-    ${isNV() ? lienHe(c.id) : ""}
+    ${xemLh() ? lienHe(c.id) : ""}${isNV() ? giaoNguoi(c.id) : ""}
     <div class="card" style="margin-top:16px"><h3>Các hạng mục</h3>${hang || `<div class="trong">Công trình chưa có hạng mục.</div>`}</div>
-    ${khac ? `<div class="card" style="margin-top:16px"><h3>${isNV() ? "Mốc thanh toán và bảo hành" : "Bảo hành"}</h3>${khac}</div>` : ""}
-  </div>${isNV() ? `<div style="display:grid;gap:16px">${form}</div>` : ""}</div>
-  ${isNV() && !xong ? `<button class="btn nutbc" data-act="denbc">+ Báo cáo</button>` : ""}`;
+    ${khac ? `<div class="card" style="margin-top:16px"><h3>${cache.hm.some(x => x.cong_trinh_id === c.id && x.loai === "thanh_toan") ? "Mốc thanh toán và bảo hành" : "Bảo hành"}</h3>${khac}</div>` : ""}
+  </div>${isNV() ? `<div style="display:grid;gap:16px">${form}${dsBc}</div>` : ""}</div>
+  ${guiBC() && !xong ? `<button class="btn nutbc" data-act="denbc">+ Báo cáo</button>` : ""}`;
 }
 let llCache = {};
 async function vTv(){
   const [r, ll, bs] = await Promise.all([
-    sb.from("profiles").select("id,ho_ten,vai_tro,cong_trinh_id,created_at").order("created_at"),
+    sb.from("profiles").select("*").order("created_at"),
     sb.from("lien_lac_thanh_vien").select("user_id,email,sdt"),
     sb.from("bam_sat").select("user_id,cong_trinh_id")
   ]);
-  const ve = `<p><button class="btn phu nho" data-act="home">← Tất cả công trình</button></p><h1>Thành viên</h1><div class="meta" style="margin-bottom:6px">Duyệt người mới đăng ký bằng cách chọn vai trò: <b>Nhân viên</b> để gửi báo cáo, <b>Quản lý</b> để quản trị, <b>Khách hàng</b> để xem tiến độ (nhớ chọn công trình của khách).</div>`;
+  const ve = `<p><button class="btn phu nho" data-act="home">← Tất cả công trình</button></p><h1>Thành viên</h1><div class="meta" style="margin-bottom:6px">Duyệt người mới bằng cách chọn vai trò theo sơ đồ công ty. <b>Quản lý khu vực</b> nhớ chọn khu vực, <b>Kỹ thuật / Trưởng CN</b> chọn chi nhánh (nếu có), <b>Khách hàng</b> chọn công trình. <b>Tổ đội</b> chỉ thấy công trình được giao (giao ở trang công trình).</div>`;
   if(r.error) return ve + `<div class="card">${esc(r.error.message)}</div>`;
+  r.data.forEach(p => { p.vai_tro = VT_CU[p.vai_tro] || p.vai_tro; });
+  const coKv = r.data.some(p => "khu_vuc" in p);
   llCache = {}; (ll.data || []).forEach(x => { llCache[x.user_id] = x; });
   const ctBs = {}; (bs.data || []).forEach(x => { (ctBs[x.user_id] ||= []).push(x.cong_trinh_id); });
   const tenCt = id => cache.ct.find(c => c.id === id)?.ten;
@@ -431,23 +470,25 @@ async function vTv(){
         <span>${l.sdt ? `<a href="tel:${esc(sdtSo)}">☎ ${esc(l.sdt)}</a>` : "☎ chưa có SĐT"} <button class="btn phu nho" style="padding:1px 8px;font-size:12px" data-act="suasdt" data-uid="${p.id}">Sửa</button></span></div>`}
       ${ctds.length ? `<div class="ctg">Đang bám sát: ${ctds.map(esc).join(", ")}</div>` : ""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${coKv && p.vai_tro === "quan_ly_khu_vuc" ? selKv(`data-kv="${p.id}" aria-label="Khu vực phụ trách"`, p.khu_vuc || "", "Chọn khu vực") : ""}
+      ${coKv && p.vai_tro === "ky_thuat" ? selCn(`data-cn="${p.id}" aria-label="Chi nhánh"`, p.chi_nhanh || "", "Không thuộc CN") : ""}
       ${p.vai_tro === "khach_hang" ? `<select data-ctk="${p.id}" aria-label="Công trình của khách"><option value="">— Chưa gắn công trình —</option>${cache.ct.map(c => `<option value="${c.id}" ${c.id === p.cong_trinh_id ? "selected" : ""}>${esc(c.ten)}</option>`).join("")}</select>` : ""}
-      <select data-vt="${p.id}" aria-label="Vai trò">${Object.keys(VT).filter(k => k !== "cho_duyet" || p.vai_tro === "cho_duyet").map(k => `<option value="${k}" ${k === p.vai_tro ? "selected" : ""}>${VT[k]}</option>`).join("")}</select></div></div>`;
+      <select data-vt="${p.id}" aria-label="Vai trò" ${!isQL() && ["ban_giam_doc","quan_tri"].includes(p.vai_tro) ? "disabled" : ""}>${Object.keys(VT).filter(k => k !== "cho_duyet" || p.vai_tro === "cho_duyet").map(k => `<option value="${k}" ${k === p.vai_tro ? "selected" : ""} ${!isQL() && ["ban_giam_doc","quan_tri"].includes(k) && k !== p.vai_tro ? "disabled" : ""}>${VT[k]}</option>`).join("")}</select></div></div>`;
   };
   const nhom = (vt, tieu) => { const a = r.data.filter(p => p.vai_tro === vt); return a.length ? `<div class="nhomtv"><h2>${tieu} <span class="the">${a.length}</span></h2>${a.map(the).join("")}</div>` : ""; };
-  return ve + goiY + nhom("cho_duyet", "Chờ duyệt") + nhom("quan_ly", "Quản lý") + nhom("nhan_vien", "Nhân viên") + nhom("khach_hang", "Khách hàng");
+  return ve + goiY + nhom("cho_duyet", "Chờ duyệt") + ["ban_giam_doc","quan_tri","quan_ly_khu_vuc","chi_huy_truong","ky_thuat","to_doi","ke_toan","kinh_doanh","hanh_chinh","khach_hang"].map(k => nhom(k, VT[k])).join("");
 }
 async function render(){
   $("tenNguoi").textContent = me.ho_ten; $("vaiTro").textContent = VT[me.vai_tro];
   let h;
   if(me.vai_tro === "cho_duyet") h = `<div class="card"><h1>Đang chờ duyệt</h1><p>Tài khoản của bạn đã được tạo. Vui lòng chờ công ty duyệt để xem công trình.</p></div>`;
   else if(route.v === "ct") h = vCt();
-  else if(route.v === "tv" && isQL()) h = await vTv();
+  else if(route.v === "tv" && quanLyTk()) h = await vTv();
   else h = vHome();
   $("app").innerHTML = h;
-  if(route.v === "ct" && isNV() && $("ngay")){
+  if(route.v === "ct" && isNV()){
     datLaiForm();
-    $("ngay").value = homNay(); veDong(); veAnh();
+    if($("ngay")){ $("ngay").value = homNay(); veDong(); veAnh(); }
     await loadBC();
   }
 }
@@ -470,7 +511,7 @@ function nhomBC(ds){
     return g;
   });
 }
-const coTheSua = g => !g.da_huy && (isQL() || (g.user_id === me.id && Date.now() - new Date(g.created_at) < 864e5));
+const coTheSua = g => !g.da_huy && (qlCt() || (g.user_id === me.id && Date.now() - new Date(g.created_at) < 864e5));
 async function loadBC(){
   const { data, error } = await sb.from("bao_cao")
     .select("id,user_id,ngay,noi_dung,phan_tram,vuong_mac,da_huy,created_at,hang_muc_id,profiles(ho_ten),hang_muc(ten)" + (cache.coAnh ? ",anh" : ""))
@@ -569,6 +610,10 @@ document.addEventListener("change", async e => {
   }
   if(t.id === "ngay") kiemTraTrung();
   if(t.dataset.loai && await ghi(sb.from("cong_trinh").update({ loai:t.value }).eq("id", Number(t.dataset.loai)))){ toast("Đã đổi loại công trình."); loadAll(); }
+  if(t.dataset.ctkv && await ghi(sb.from("cong_trinh").update({ khu_vuc:t.value || null }).eq("id", Number(t.dataset.ctkv)))){ toast("Đã đổi khu vực."); loadAll(); }
+  if(t.dataset.ctcn && await ghi(sb.from("cong_trinh").update({ chi_nhanh:t.value || null }).eq("id", Number(t.dataset.ctcn)))){ toast("Đã đổi chi nhánh."); loadAll(); }
+  if(t.dataset.kv && await ghi(sb.from("profiles").update({ khu_vuc:t.value || null }).eq("id", t.dataset.kv))) toast("Đã cập nhật khu vực.");
+  if(t.dataset.cn && await ghi(sb.from("profiles").update({ chi_nhanh:t.value || null }).eq("id", t.dataset.cn))) toast("Đã cập nhật chi nhánh.");
   if(t.dataset.vt && await ghi(sb.from("profiles").update({ vai_tro:t.value }).eq("id", t.dataset.vt))){ toast("Đã cập nhật vai trò."); render(); }
   if(t.dataset.ctk && await ghi(sb.from("profiles").update({ cong_trinh_id: t.value ? Number(t.value) : null }).eq("id", t.dataset.ctk))) toast("Đã gắn công trình cho khách hàng.");
 });
@@ -595,7 +640,8 @@ document.addEventListener("click", async e => {
   if(a === "moform"){ $("fThem").hidden = !$("fThem").hidden; return; }
   if(a === "them"){
     const ten = $("ctTen").value.trim(); if(!ten) return toast("Nhập tên công trình.", "loi");
-    const { error } = await sb.from("cong_trinh").insert({ ten, dia_diem: $("ctDiaDiem").value.trim() || null, loai: $("ctLoai").value, trang_thai:"dang_thi_cong" });
+    if(!$("ctKv").value) return toast("Chọn khu vực của công trình.", "loi");
+    const { error } = await sb.from("cong_trinh").insert({ ten, dia_diem: $("ctDiaDiem").value.trim() || null, loai: $("ctLoai").value, trang_thai:"dang_thi_cong", khu_vuc: $("ctKv").value, chi_nhanh: $("ctCn").value || null });
     if(error) return toast(error.message, "loi");
     toast("Đã thêm công trình."); return loadAll();
   }
@@ -636,6 +682,18 @@ document.addEventListener("click", async e => {
     const c = cache.ct.find(x => x.id === route.id), url = location.origin + location.pathname + "#/ct/" + c.id;
     if(navigator.share && matchMedia("(pointer:coarse)").matches){ try { await navigator.share({ title:c.ten, text:"Theo dõi tiến độ công trình " + c.ten, url }); } catch {} return; }
     try { await navigator.clipboard.writeText(url); toast("Đã sao chép link. Dán vào Zalo để gửi."); } catch { prompt("Sao chép link này để gửi qua Zalo:", url); }
+    return;
+  }
+  if(a === "giao"){
+    const uid = $("chonNguoi").value; if(!uid) return toast("Chọn người để giao.", "loi");
+    const { error } = await sb.from("thanh_vien_cong_trinh").insert({ cong_trinh_id:route.id, user_id:uid });
+    if(error) return toast(error.message, "loi");
+    toast("Đã giao công trình."); return loadAll();
+  }
+  if(a === "bogiao"){
+    const p = cache.nguoi.find(x => x.id === t.dataset.uid);
+    if(!confirm(`Bỏ ${p?.ho_ten || "người này"} khỏi công trình? Nếu là tổ đội, họ sẽ không thấy công trình này nữa.`)) return;
+    if(await ghi(sb.from("thanh_vien_cong_trinh").delete().eq("cong_trinh_id", route.id).eq("user_id", t.dataset.uid), "Không bỏ được. Bạn không có quyền quản lý công trình này.")){ toast("Đã bỏ khỏi công trình."); loadAll(); }
     return;
   }
   if(a === "suasdt"){
